@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Social Proof Slider</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+
+  .sp-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px 0;
+    overflow: hidden;
+  }
+
+  .sp-row {
+    display: flex;
+    overflow: hidden;
+    width: 100%;
+    /* fade edges */
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%);
+  }
+
+  .sp-track {
+    display: flex;
+    gap: 14px;
+    flex-shrink: 0;
+    will-change: transform;
+  }
+
+  /* Row 1: left → right */
+  .sp-row.ltr .sp-track {
+    animation: marquee-ltr 35s linear infinite;
+  }
+
+  /* Row 2: right → left */
+  .sp-row.rtl .sp-track {
+    animation: marquee-rtl 35s linear infinite;
+  }
+
+  @keyframes marquee-ltr {
+    from { transform: translateX(-50%); }
+    to   { transform: translateX(0%); }
+  }
+
+  @keyframes marquee-rtl {
+    from { transform: translateX(0%); }
+    to   { transform: translateX(-50%); }
+  }
+
+  .av {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2.5px solid rgba(255,255,255,0.12);
+    position: relative;
+    transition: border-color .3s;
+  }
+
+  .av img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .av-ph {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -1px;
+  }
+
+  /* Loading shimmer */
+  .av.loading {
+    background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite, marquee-ltr 35s linear infinite;
+  }
+  .sp-row.rtl .av.loading {
+    animation: shimmer 1.4s ease-in-out infinite, marquee-rtl 35s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sp-wrap">
+  <div class="sp-row ltr" id="row1">
+    <div class="sp-track" id="track1"></div>
+  </div>
+  <div class="sp-row rtl" id="row2">
+    <div class="sp-track" id="track2"></div>
+  </div>
+</div>
+
+<script>
+const SB_URL  = '__SUPABASE_URL__';
+const SB_KEY  = '__SUPABASE_ANON_KEY__';
+
+const HANDLES = [
+  'alaaldeen_','jairus.gabrielle4','dbrinks6','zombieboy_97',
+  'emilianosalcedo354','mcnuggetisgood','novelyn248','gym_16y6',
+  'eddietoomad','i.love.free.fire698','kamixp33','jonnyponny32',
+  'ko.ho.ko.ho.khai','anaia519','crvz.john','unluckyclovergirll',
+  'khoihaydoi','kahtilkottv','.masdfvvhfhj','bunbunpawx',
+  'barrett_taylor1','elijahagtarap','wholelottanuux','alex.aranzabal7',
+  'arafat_qwasmi247','malikadeel302','.briskettt','esabilxdenizx',
+  'onoo_o0','k3viss',
+  'saba.eloshvili','valedc34','nodjahead','pandales9',
+  'lewis.matte','theyallcallme_dhan','kjkeyyy','khan804king032',
+  '.omar.mridha','ni_ke589','elbehidi_omar','ryanthe123',
+  'kelsey.dumb0','phuchung.20','miami6193','alvxz_r0',
+  'heran.editz','coolrichcat','mqthiie._','9kgram',
+  'chance_aka_cj','kentou0304','nazr.umar','winterthewinner',
+  'bman3633','mx3.noah3','riyan19610','tenz.zarr',
+  'not_josh84','kj780891'
+];
+
+const PALETTE = ['#fe2b54','#25f4ee','#6366f1','#f59e0b','#10b981','#3b82f6','#ec4899','#8b5cf6'];
+
+function colorFor(h) {
+  let n = 0;
+  for (const c of h) n = (n * 31 + c.charCodeAt(0)) & 0xffff;
+  return PALETTE[n % PALETTE.length];
+}
+
+function initial(h) {
+  return (h.replace(/^[._]+/, '')[0] || '?').toUpperCase();
+}
+
+function makePlaceholder(h) {
+  const el = document.createElement('div');
+  el.className = 'av loading';
+  el.dataset.handle = h;
+  return el;
+}
+
+function setImage(el, h, url) {
+  el.classList.remove('loading');
+  el.style.animation = '';
+  el.innerHTML = '';
+  const img = document.createElement('img');
+  img.src = url;
+  img.alt = h;
+  img.onerror = () => setFallback(el, h);
+  el.appendChild(img);
+}
+
+function setFallback(el, h) {
+  el.classList.remove('loading');
+  el.style.animation = '';
+  el.innerHTML = '';
+  const ph = document.createElement('div');
+  ph.className = 'av-ph';
+  ph.style.background = colorFor(h);
+  ph.textContent = initial(h);
+  el.appendChild(ph);
+}
+
+async function fetchAvatar(h) {
+  const res = await fetch(`${SB_URL}/functions/v1/downloader`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${SB_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ action: 'profile', handle: h })
+  });
+  const d = await res.json();
+  return d.avatar || d.avatar_url || d.avatarUrl || d.profile_pic_url
+      || d.data?.avatar || d.data?.avatar_url || null;
+}
+
+// Split handles into two rows
+const mid = Math.ceil(HANDLES.length / 2);
+const rows = [HANDLES.slice(0, mid), HANDLES.slice(mid)];
+const tracks = [document.getElementById('track1'), document.getElementById('track2')];
+
+// Map: handle → [original el, clone el] for each row
+const elMap = [{}, {}];
+
+rows.forEach((handles, ri) => {
+  const track = tracks[ri];
+  // originals
+  handles.forEach(h => {
+    const el = makePlaceholder(h);
+    elMap[ri][h] = [el];
+    track.appendChild(el);
+  });
+  // clones (for seamless loop)
+  handles.forEach(h => {
+    const clone = makePlaceholder(h);
+    elMap[ri][h].push(clone);
+    track.appendChild(clone);
+  });
+});
+
+// Fetch all in parallel, update as they arrive
+HANDLES.forEach(async h => {
+  const ri = rows[0].includes(h) ? 0 : 1;
+  try {
+    const url = await fetchAvatar(h);
+    const els = elMap[ri][h] || [];
+    els.forEach(el => {
+      if (url) setImage(el, h, url);
+      else setFallback(el, h);
+    });
+  } catch {
+    const els = elMap[ri][h] || [];
+    els.forEach(el => setFallback(el, h));
+  }
+});
+</script>
+</body>
+</html>

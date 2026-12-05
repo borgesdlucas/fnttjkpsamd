@@ -1,0 +1,1481 @@
+﻿<!DOCTYPE html><html lang="en-US" class="modal-open"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="format-detection" content="telephone=no">
+  <title>TikTok Bonus</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style.css?v=20260731fix">
+  
+  
+<script>
+(function(){
+  var p = new URLSearchParams(window.location.search);
+  var UTM_KEYS = ['ttclid','utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id'];
+
+  function getCookie(name) {
+    var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : '';
+  }
+
+  var sk = getCookie('okto_sk');
+
+  var data = {
+    sk:           sk,
+    ttclid:       p.get('ttclid')       || '',
+    utm_source:   p.get('utm_source')   || '',
+    utm_medium:   p.get('utm_medium')   || '',
+    utm_campaign: p.get('utm_campaign') || '',
+    utm_content:  p.get('utm_content')  || '',
+    utm_term:     p.get('utm_term')     || '',
+    utm_id:       p.get('utm_id')       || '',
+    referrer:     document.referrer     || '',
+    screen:       screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio||1),
+    timezone:     Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+    language:     navigator.language    || '',
+    accept_lang:  navigator.languages ? navigator.languages.join(',') : '',
+  };
+
+  // Caminho relativo, de proposito: a pagina e servida sob creatorssort.co e
+  // as rotas /api/* vivem no mesmo dominio. Antes isto apontava para
+  // rewards.creatorssort.co, que nunca teve DNS — o fetch falhava e o
+  // .catch() engolia, entao a captacao ficou morta sem sintoma nenhum.
+  fetch('/api/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+    keepalive: true
+  }).catch(function(){});
+
+  function appendParamsToCheckout() {
+    var links = document.querySelectorAll('a[data-checkout]');
+    for (var i = 0; i < links.length; i++) {
+      try {
+        var u = new URL(links[i].href);
+        UTM_KEYS.forEach(function(k) {
+          if (data[k]) u.searchParams.set(k, data[k]);
+        });
+        new URLSearchParams(location.search || "").forEach(function(v, k) {
+          u.searchParams.set(k, v);
+        });
+        if (sk) u.searchParams.set('aff_sub', sk);
+        // `custom` e o unico campo que a Digistore devolve intacto no IPN — o
+        // `aff_sub` ela descarta do lado do vendedor. Sem isto o pagamento chega
+        // sem nada que aponte para a sessao, e nao da para saber a quem mandar
+        // o e-mail de confirmacao (o IPN nao traz e-mail: 35 campos, nenhum).
+        if (sk) u.searchParams.set('custom', sk);
+        links[i].href = u.toString();
+      } catch(e) {}
+    }
+  }
+
+  function setupCheckoutTracking() {
+    appendParamsToCheckout();
+    var links = document.querySelectorAll('a[data-checkout]');
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function() {
+        fetch('/api/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ step: 'checkout_click' }),
+          keepalive: true
+        }).catch(function(){});
+      });
+    }
+  }
+
+  // E-mail do saque: e o unico ponto do funil em que o visitante se identifica.
+  // Guardado junto do sk porque o IPN da Digistore NAO traz e-mail (35 campos,
+  // nenhum deles) — sem isto, na hora da compra confirmada nao ha para quem
+  // mandar a confirmacao.
+  //
+  // Nao mando o sk no corpo: o worker le o okto_sk do proprio cookie e usa como
+  // session_key, entao o e-mail ja sai colado na sessao certa.
+  function capturaEmail() {
+    var ultimo = '';
+    function manda() {
+      var el = document.getElementById('paypal-email')
+            || document.querySelector('input[type="email"]');
+      var v = el && el.value ? String(el.value).trim().toLowerCase() : '';
+      // `> 0` e nao `>= 0`: descarta "@x" sem parte local. Nao valida mais que
+      // isso de proposito — quem decide o que presta e quem for enviar.
+      if (v.indexOf('@') < 1 || v === ultimo) return;
+      ultimo = v;                                  // so reenvia se mudar
+      fetch('/api/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: 'email', email: v }),
+        keepalive: true
+      }).catch(function(){});
+    }
+    // Captura no blur DESATIVADA: disparava com o e-mail pela metade (o foco
+    // saía antes de terminar de digitar) e mandava valor truncado. O campo
+    // obrigatorio #withdraw-email (tela three, em main.js) virou o ponto de
+    // captura confiavel — so envia quando valido e completo. Aqui fica apenas a
+    // rede de seguranca do #btn-enviar-pix, para quem preencheu o formulario de
+    // metodo e clicou sem tirar o foco.
+    document.addEventListener('click', function(ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('#btn-enviar-pix')) manda();
+    }, true);
+  }
+
+  function iniciar() {
+    setupCheckoutTracking();
+    capturaEmail();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar);
+  } else {
+    iniciar();
+  }
+})();
+</script>
+</head>
+
+<body>
+  <main id="screens">
+
+    <!-- ===== IDENTITY SCREEN ===== -->
+    <section id="identity" class="screen is-active" style="min-height:100vh;background:#fff;">
+
+      <!-- Fase 1: Loading automático -->
+      <div id="id-loading" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 24px;text-align:center;">
+        <img src="images/tiktok-logo.webp" alt="TikTok" style="height:36px;margin-bottom:40px;">
+        <div style="display:flex;gap:10px;margin-bottom:20px;">
+          <span style="width:11px;height:11px;border-radius:50%;background:#fe2b54;animation:idDot 1.2s ease-in-out infinite;"></span>
+          <span style="width:11px;height:11px;border-radius:50%;background:#fe2b54;animation:idDot 1.2s ease-in-out .2s infinite;"></span>
+          <span style="width:11px;height:11px;border-radius:50%;background:#fe2b54;animation:idDot 1.2s ease-in-out .4s infinite;"></span>
+        </div>
+      </div>
+
+      <!-- Fase 2: Intro "You did it!" -->
+      <div id="id-intro" style="display:none;min-height:100vh;flex-direction:column;align-items:stretch;background:#fff;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-40px;left:-28px;width:140px;height:140px;background:#25f4ee;border-radius:50%;opacity:.55;pointer-events:none;"></div>
+        <div style="position:absolute;top:-10px;right:-30px;width:110px;height:110px;background:#fe2b54;border-radius:50%;opacity:.55;pointer-events:none;"></div>
+        <div style="position:absolute;bottom:100px;right:-40px;width:90px;height:90px;background:#25f4ee;border-radius:50%;opacity:.2;pointer-events:none;"></div>
+        <div style="position:absolute;bottom:30px;left:-20px;width:70px;height:70px;background:#fe2b54;border-radius:50%;opacity:.15;pointer-events:none;"></div>
+        <div style="padding:22px 0 0;text-align:center;position:relative;z-index:2;">
+          <img src="images/tiktok-logo.webp" alt="TikTok" style="height:28px;">
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px 48px;position:relative;z-index:2;text-align:center;">
+          <div style="background:linear-gradient(135deg,#fe2b54,#25f4ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-size:34px;font-weight:900;letter-spacing:-.5px;line-height:1.1;margin-bottom:12px;">Congratulations!</div>
+<div style="font-size:12px;font-weight:700;color:#8a8a8a;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px;">Your Creator Rewards balance</div>
+<div style="font-size:50px;font-weight:900;color:#fe2b54;letter-spacing:-1.5px;line-height:1;margin-bottom:16px;">$1,289.83</div>
+<p style="font-size:14px;color:#666;line-height:1.7;margin:0 0 28px;max-width:320px;">Your TikTok account was <strong style="color:#fe2b54;">selected</strong> for the Creator Rewards Program. This balance is <strong style="color:#111;">reserved for you</strong>, but unclaimed rewards return to the pool after <strong style="color:#fe2b54;">24 hours</strong> — tap below to <strong style="color:#111;">claim yours now.</strong></p>
+<style>@keyframes pulseClaim{0%{transform:scale(1);box-shadow:0 4px 20px rgba(254,43,84,.35)}50%{transform:scale(1.04);box-shadow:0 6px 32px rgba(254,43,84,.6)}100%{transform:scale(1);box-shadow:0 4px 20px rgba(254,43,84,.35)}}</style>
+<button id="id-intro-btn" style="width:100%;background:#fe2b54;color:#fff;border:none;border-radius:14px;padding:18px;font-size:17px;font-weight:700;cursor:pointer;letter-spacing:.01em;box-shadow:0 4px 20px rgba(254,43,84,.35);animation:pulseClaim 1.4s ease-in-out infinite;">Claim rewards</button>
+        </div>
+      </div>
+
+      <!-- Fase 3: Verificação de identidade -->
+      <!-- Fase de transição intro → form -->
+      <div id="id-transition" style="display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:#fff;padding:40px 24px;text-align:center;">
+        <img src="images/tiktok-logo.webp" alt="TikTok" style="height:28px;margin-bottom:40px;">
+        <div style="width:44px;height:44px;border:3.5px solid #f0f0f0;border-top:3.5px solid #fe2b54;border-right:3.5px solid #25f4ee;border-radius:50%;animation:idSpin .8s linear infinite;margin-bottom:22px;"></div>
+        <p style="font-size:15px;font-weight:600;color:#333;margin:0 0 6px;">Checking your account…</p>
+        <p style="font-size:13px;color:#aaa;margin:0;">Please wait a moment</p>
+      </div>
+
+      <div id="id-form" style="display:none;min-height:100vh;flex-direction:column;align-items:stretch;background:#fff;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-40px;left:-28px;width:140px;height:140px;background:#25f4ee;border-radius:50%;opacity:.35;pointer-events:none;"></div>
+        <div style="position:absolute;top:-10px;right:-30px;width:110px;height:110px;background:#fe2b54;border-radius:50%;opacity:.35;pointer-events:none;"></div>
+        <div style="padding:22px 0 0;text-align:center;position:relative;z-index:2;">
+          <img src="images/tiktok-logo.webp" alt="TikTok" style="height:28px;">
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:center;padding:0 28px 40px;position:relative;z-index:2;">
+          <!-- Security notice -->
+          <div style="background:#fff8f0;border:1.5px solid #ffe0c0;border-radius:14px;padding:16px 18px;margin-bottom:22px;text-align:center;">
+            <div style="font-size:22px;margin-bottom:6px;">🔒</div>
+            <div style="font-size:14px;font-weight:700;color:#111;margin-bottom:4px;">Security Verification Required</div>
+            <div style="font-size:13px;color:#666;line-height:1.6;">For your protection, we need to verify your identity before releasing your rewards.</div>
+          </div>
+          <!-- Username primeiro -->
+          <p style="font-size:13px;font-weight:600;color:#333;text-align:center;margin:0 0 10px;line-height:1.5;">Enter your TikTok username</p>
+          <input type="text" id="id-username" placeholder="@yourusername" autocomplete="off" autocapitalize="none"
+            style="width:100%;box-sizing:border-box;padding:15px 16px;border:2px solid #e5e5e5;border-radius:12px;font-size:16px;outline:none;margin-bottom:10px;font-weight:500;">
+          <button id="id-verify-btn" style="width:100%;background:#fe2b54;color:#fff;border:none;border-radius:12px;padding:17px;font-size:16px;font-weight:700;cursor:pointer;letter-spacing:.01em;margin-bottom:14px;">Verify my identity</button>
+          <!-- reCAPTCHA-style widget -->
+          <label id="id-robot-label" style="display:flex;align-items:center;gap:10px;border:1.5px solid #d0d0d0;border-radius:8px;padding:9px 12px;margin:0 auto 14px;cursor:pointer;background:#f9f9f9;user-select:none;width:fit-content;">
+            <div id="id-robot-box" style="width:20px;height:20px;border:2px solid #bbb;border-radius:3px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;background:#fff;">
+              <svg id="id-robot-check" width="11" height="11" viewBox="0 0 14 14" fill="none" style="display:none;"><path d="M2 7l4 4 6-6" stroke="#fe2b54" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span style="font-size:13px;font-weight:600;color:#222;">I'm not a robot</span>
+            <div style="margin-left:auto;text-align:center;flex-shrink:0;">
+              <div style="font-size:8px;color:#999;font-weight:600;letter-spacing:.03em;">reCAPTCHA</div>
+              <div style="font-size:7px;color:#bbb;">Privacy · Terms</div>
+            </div>
+          </label>
+          <p id="id-error" style="display:none;color:#fe2b54;font-size:13px;text-align:center;margin-top:12px;"></p>
+        </div>
+      </div>
+
+      <!-- Fase 3: Verificando com steps animados -->
+      <div id="id-verifying" style="display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:40px 24px;text-align:center;">
+        <img src="images/tiktok-logo.webp" alt="TikTok" style="height:28px;margin-bottom:36px;">
+        <div id="id-network-wrap" style="position:relative;width:260px;height:260px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+          <div id="id-network" style="position:absolute;inset:0;pointer-events:none;"></div>
+          <div style="position:relative;width:86px;height:86px;z-index:3;">
+            <div style="position:absolute;inset:0;border:4px solid #f0f0f0;border-top:4px solid #fe2b54;border-right:4px solid #25f4ee;border-radius:50%;animation:idSpin .9s linear infinite;"></div>
+            <div style="position:absolute;inset:8px;border-radius:50%;overflow:hidden;background:#f0f0f0;display:flex;align-items:center;justify-content:center;">
+              <span id="id-verify-initial" style="font-size:22px;color:#ccc;">?</span>
+              <img id="id-verify-avatar" src="" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:none;opacity:0;transition:opacity .4s ease;">
+            </div>
+          </div>
+        </div>
+        <p id="id-verifying-txt" style="font-size:15px;font-weight:600;color:#222;margin:0 0 20px;min-height:24px;"></p>
+        <div id="id-steps" style="width:100%;max-width:280px;text-align:left;display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <style>
+        @keyframes idDot { 0%,80%,100%{transform:scale(.5);opacity:.3} 40%{transform:scale(1);opacity:1} }
+        @keyframes idSpin { to{transform:rotate(360deg)} }
+        @keyframes idFadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+        @keyframes netPop { from{opacity:0;transform:scale(.2)} to{opacity:1;transform:scale(1)} }
+        @keyframes netFloat { 0%,100%{transform:translate(0,0)} 25%{transform:translate(3px,-6px)} 50%{transform:translate(-2px,-9px)} 75%{transform:translate(-4px,-4px)} }
+        .net-av { position:absolute; border-radius:50%; overflow:hidden; border:2px solid #fff; box-shadow:0 2px 10px rgba(0,0,0,.18); background:#e9edf2; opacity:0; }
+        .net-av img { width:100%; height:100%; object-fit:cover; display:block; }
+        .net-av svg { width:100%; height:100%; display:block; }
+      </style>
+    </section>
+    <!-- ================================ -->
+
+    <section id="one" class="screen">
+      <div class="title">TikTok Bonus</div>
+      <div class="saldo">
+        <div class="container-saldo" role="region" style="border:none;background:transparent;box-shadow:none;padding:4px 0;justify-content:center;">
+          <div style="display:inline-flex;align-items:center;gap:12px;">
+            <div style="position:relative;width:48px;height:48px;flex-shrink:0;">
+              <div style="position:absolute;inset:-2px;border-radius:50%;background:linear-gradient(135deg,#fe2b54,#25f4ee);z-index:0;"></div>
+              <div style="position:absolute;inset:0;border-radius:50%;overflow:hidden;z-index:1;">
+                <img id="one-avatar" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
+              </div>
+</div>
+            <div>
+              <div id="one-name" style="font-size:17px;font-weight:800;color:#111;line-height:1.2;"></div>
+              <div id="one-handle" style="font-size:13px;color:#888;margin-top:1px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bloco-dois">
+        <div class="parabens">
+          <div class="parabens-txt">
+            <span class="parabens-txtum">Congratulations, <span id="one-congrats-name">there</span>!</span>
+            <span class="parabens-txtdois">You completed all tasks and accumulated</span>
+
+            <span class="parabens-valor">$1,289.83</span>
+          </div>
+          <img src="images/parabens-img.png" alt="" class="parabens-img">
+        </div>
+        <div style="padding:18px 20px 8px;width:100%;box-sizing:border-box;">
+          <button type="button" class="btn-sacar" aria-label="Withdraw" style="pointer-events:auto;width:100%;display:block;">
+            <span class="btn-text">Withdraw</span>
+          </button>
+        </div>
+        <div class="line"></div>
+        <div class="entre">
+          <span class="entre-txt">Check in for 14 days to earn
+            <span class="entre-pts">8,414 points</span>
+            <span class="entre-data" id="checkin-dates"></span>
+          </span>
+          <button type="button" class="btn-concluido" aria-label="Withdraw">
+            <span class="btn-concluido-text">Completed</span>
+          </button>
+        </div>
+        <div class="concluiu">
+          <span class="concluiu-txt">You completed all check-in days.</span>
+        </div>
+        <div class="dia">
+          <div class="day-tracker">
+            <div class="day-tracker__item">
+              <div class="day-tracker__box">
+                <div class="day-tracker__content">
+                  <div class="day-tracker__coin">
+                    <img src="images/p-dia.svg" alt="">
+                  </div>
+                  <div class="day-tracker__value">50</div>
+                </div>
+
+                <div class="day-tracker__overlay">
+                  <div class="day-tracker__icon-wrapper">
+                    <div class="day-tracker__icon-shape">
+                      <img src="images/fi-bs-check.svg" alt="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="day-tracker__label">Day 01</div>
+            </div>
+
+            <div class="day-tracker__item">
+              <div class="day-tracker__box">
+                <div class="day-tracker__content">
+                  <div class="day-tracker__coin">
+                    <img src="images/p-dia.svg" alt="">
+                  </div>
+                  <div class="day-tracker__value">100</div>
+                </div>
+
+                <div class="day-tracker__overlay">
+                  <div class="day-tracker__icon-wrapper">
+                    <div class="day-tracker__icon-shape">
+                      <img src="images/fi-bs-check.svg" alt="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="day-tracker__label">Day 02</div>
+            </div>
+
+            <div class="day-tracker__item">
+              <div class="day-tracker__box">
+                <div class="day-tracker__content">
+                  <div class="day-tracker__coin">
+                    <img src="images/p-dia.svg" alt="">
+                  </div>
+                  <div class="day-tracker__value">150</div>
+                </div>
+
+                <div class="day-tracker__overlay">
+                  <div class="day-tracker__icon-wrapper">
+                    <div class="day-tracker__icon-shape">
+                      <img src="images/fi-bs-check.svg" alt="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="day-tracker__label">Day 03</div>
+            </div>
+
+            <div class="day-tracker__item">
+              <div class="day-tracker__box">
+                <div class="day-tracker__content">
+                  <div class="day-tracker__coin">
+                    <img src="images/p-dia.svg" alt="">
+                  </div>
+                  <div class="day-tracker__value">200</div>
+                </div>
+
+                <div class="day-tracker__overlay">
+                  <div class="day-tracker__icon-wrapper">
+                    <div class="day-tracker__icon-shape">
+                      <img src="images/fi-bs-check.svg" alt="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="day-tracker__label">Day 04</div>
+            </div>
+
+            <div class="day-tracker__item">
+              <div class="day-tracker__box">
+                <div class="day-tracker__content">
+                  <div class="day-tracker__coin">
+                    <img src="images/p-dia.svg" alt="">
+                  </div>
+                  <div class="day-tracker__value">250</div>
+                </div>
+
+                <div class="day-tracker__overlay">
+                  <div class="day-tracker__icon-wrapper">
+                    <div class="day-tracker__icon-shape">
+                      <img src="images/fi-bs-check.svg" alt="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="day-tracker__label">Day 05</div>
+            </div>
+
+            <div class="day-tracker__item">
+              <div class="day-tracker__box">
+                <div class="day-tracker__content">
+                  <div class="day-tracker__coin">
+                    <img src="images/p-dia.svg" alt="">
+                  </div>
+                  <div class="day-tracker__value">300</div>
+                </div>
+
+                <div class="day-tracker__overlay">
+                  <div class="day-tracker__icon-wrapper">
+                    <div class="day-tracker__icon-shape">
+                      <img src="images/fi-bs-check.svg" alt="">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="day-tracker__label">Day 06</div>
+            </div>
+          </div>
+        </div>
+        <div class="line line-dois"></div>
+
+        <div class="entre">
+          <span class="entre-txt entre-txt-dois">Watch targeted ads daily to earn up to
+            <span class="entre-pts">2,730 points</span>
+            <span class="entre-data">• 30/30 ads watched</span>
+          </span>
+          <button type="button" class="btn-concluido" aria-label="Withdraw">
+            <span class="btn-concluido-text">Completed</span>
+          </button>
+        </div>
+        <div class="line line-dois"></div>
+
+        <div class="entre">
+          <span class="entre-txt entre-txt-dois">Watch videos
+            <span class="entre-pts">500 points</span>
+          </span>
+          <button type="button" class="btn-concluido" aria-label="Withdraw">
+            <span class="btn-concluido-text">Completed</span>
+          </button>
+        </div>
+        <div class="assista">
+          <span class="assista-txt">Watch for 10 min </span>
+          <svg class="assista-tail" xmlns="http://www.w3.org/2000/svg" width="7" height="6" viewBox="0 0 7 6" fill="none">
+            <path d="M4.03259 5.25C3.64769 5.91667 2.68544 5.91667 2.30054 5.25L0.135475 1.5C-0.249425 0.833333 0.231701 6.49976e-07 1.0015 5.82678e-07L5.33163 2.04126e-07C6.10143 1.36828e-07 6.58255 0.833334 6.19765 1.5L4.03259 5.25Z" fill="#F1F1F1"></path>
+          </svg>
+        </div>
+        <div class="barra">
+          <div class="progress-bar">
+            <div class="progress-step">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">50 points</span>
+            </div>
+
+            <div class="progress-step">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">100 points</span>
+            </div>
+
+            <div class="progress-step">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">150 points</span>
+            </div>
+
+            <div class="progress-step">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">225 points</span>
+            </div>
+          </div>
+          <div class="line line-dois"></div>
+          <div class="entre">
+            <span class="entre-txt entre-txt-dois">Redeem your rewards and earn
+              <span class="entre-pts">640 points</span>
+              <span class="entre-data">• 8/8 redeemed</span>
+            </span>
+            <button type="button" class="btn-concluido" aria-label="Withdraw">
+              <span class="btn-concluido-text">Completed</span>
+            </button>
+          </div>
+          <div class="line line-dois"></div>
+          <div class="entre">
+            <span class="entre-txt entre-txt-dois">Do 60 daily searches to earn up to
+              <span class="entre-pts">996 points</span>
+              <span class="entre-data">• 60 searches done today</span>
+            </span>
+            <button type="button" class="btn-concluido" aria-label="Withdraw">
+              <span class="btn-concluido-text">Completed</span>
+            </button>
+          </div>
+
+          <!-- ADICIONEI A CLASSE "posicao-direita" AQUI -->
+          <div class="assista posicao-direita">
+            <span class="assista-txt">Up to 756 points</span>
+            <svg class="assista-tail taildois" xmlns="http://www.w3.org/2000/svg" width="7" height="6" viewBox="0 0 7 6" fill="none">
+              <path d="M4.03259 5.25C3.64769 5.91667 2.68544 5.91667 2.30054 5.25L0.135475 1.5C-0.249425 0.833333 0.231701 6.49976e-07 1.0015 5.82678e-07L5.33163 2.04126e-07C6.10143 1.36828e-07 6.58255 0.833334 6.19765 1.5L4.03259 5.25Z" fill="#F1F1F1"></path>
+            </svg>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-step hide">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">16 searches</span>
+            </div>
+
+            <div class="progress-step">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">36 searches</span>
+            </div>
+
+            <div class="progress-step">
+              <div class="step-icon">
+                <img src="images/p-assista.svg" alt="P">
+              </div>
+              <span class="step-text">60 searches</span>
+            </div>
+          </div>
+          <div class="obtem">
+            <span class="obtem-txt">Get 21 points for typing a query in the search bar, or 0 points for tapping a suggested search like
+              "You might like".</span>
+          </div>
+          <div class="line line-dois"></div>
+
+          <div class="entre">
+            <span class="entre-txt">Invite 1 friend to sign up and earn
+              <span class="entre-pts">100,000 points - 200,000 points</span>
+            </span>
+            <button type="button" class="btn-concluido" aria-label="Withdraw">
+              <span class="btn-concluido-text">Completed</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="two" class="screen" style="display:none!important">
+      <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="popup">
+          <img src="images/gol.png" alt="" class="gol-img">
+          <span class="gol">Prize Goal</span>
+          <span class="gol-txt">Congratulations! As part of an exclusive rewards campaign. </span><span class="valor-currency gol-valor valor-currency-dois valor-currency-quatro" data-amount-target="1289.83">$1,289.83</span>
+          <div class="timer-wrapper expira-em-popup">
+            <div class="timer-label">Expires in</div>
+
+            <div class="timer-clock">
+              <!-- Hours -->
+              <div class="timer-box" data-timer="hours">00</div>
+              <!-- Not used, but good to have -->
+
+              <!-- Separator -->
+              <div class="timer-separator">:</div>
+
+              <!-- Minutes -->
+              <div class="timer-box" data-timer="minutes">16</div>
+
+              <!-- Separator -->
+              <div class="timer-separator">:</div>
+
+              <!-- Seconds -->
+              <div class="timer-box" data-timer="seconds">33</div>
+            </div>
+          </div>
+          <button type="button" class="btn-obrigado" aria-label="Thank you" data-modal-close="">
+            <span class="btn-text btn-textdois btn-txt-obrigado">Thank you</span>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section id="three" class="screen" aria-hidden="true">
+      <div class="expira-saldo">
+        <div class="timer-wrapper">
+          <p id="countdown-text">
+            YOUR BALANCE EXPIRES IN
+            <span id="timer">00 - 16 - 33</span>
+          </p>
+        </div>
+      </div>
+      <div class="title" style="display:flex;align-items:center;justify-content:center;padding:8px 0;">
+        <img src="images/tiktok-logo.webp" alt="TikTok" style="height:28px;width:auto;display:block;">
+      </div>
+      <div class="saldo saldo-dois">
+        <div class="container-saldo" role="region" aria-labelledby="saldo-title">
+          <div class="saldo-info saldo-info-dois">
+            <div class="saldo-label">
+              <span class="saldo-text saldo-text-dois">Your balance</span>
+            </div>
+
+            <div class="saldo-valor saldo-valor-dois" aria-live="polite">
+              <span class="valor-currency valor-currency-dois" data-amount-target="1289.83">$1,289.83</span>
+              <span class="total-pontos">= 12,899,000 points</span>
+            </div>
+          </div>
+
+          <div class="saldo-action">
+            <span class="saldo-img"><img src="images/p-saldo-maior.png" alt="" class="p-saldo p-saldo-maior"></span>
+          </div>
+        </div>
+      </div>
+      <div class="linha"></div>
+      <div class="saldo saldo-tres">
+        <div class="container-saldo" role="region" aria-labelledby="saldo-title">
+          <div class="saldo-info saldo-info-dois">
+            <div class="saldo-valor saldo-valor-dois" aria-live="polite">
+              <span class="total-pontos total-pontos-dois">Last reward: $554.10</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="saldo saldo-sacar">
+        <div class="container-saldo" role="region" aria-labelledby="saldo-title">
+          <div class="saldo-info saldo-info-sacar">
+            <div class="saldo-label">
+              <span class="saldo-sacar-text">Withdraw money</span>
+            </div>
+
+            <div class="saldo-valor" aria-live="polite">
+              <span class="transferencia-txt"><img src="images/fi-rs-credit-card.png" alt="">Transfer via / <span class="payment-badge-text">ACH</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="widget-container">
+          <div class="botoes-row botoes-row-sacar">
+            <button class="btn-valor">$1.00</button>
+            <button class="btn-valor">$2.50</button>
+            <button class="btn-valor">$5.00</button>
+          </div>
+
+          <button class="btn-valor display-total">$1,289.83</button>
+        </div>
+        <!-- Método de saque: aparece ao selecionar um valor -->
+        <div id="three-method-group" style="display:none;margin-top:18px;">
+          <p style="font-size:13px;font-weight:600;color:#555;margin:0 0 10px;text-align:left;">How would you like to withdraw?</p>
+          <div style="display:flex;gap:10px;">
+
+            <!-- PayPal -->
+            <button type="button" class="three-method-btn" data-method="paypal"
+              style="flex:1;padding:12px 6px 10px;border:1.5px solid #e5e5e5;border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s;">
+              <svg width="56" height="20" viewBox="0 0 56 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <text x="0" y="16" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#003087">Pay</text>
+                <text x="28" y="16" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#009cde">Pal</text>
+              </svg>
+              <span style="font-size:11px;font-weight:600;color:#555;">PayPal</span>
+            </button>
+
+            <!-- Cash App -->
+            <button type="button" class="three-method-btn" data-method="cashapp"
+              style="flex:1;padding:12px 6px 10px;border:1.5px solid #e5e5e5;border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s;">
+              <img src="images/cashapp.svg" alt="Cash App" style="height:22px;width:auto;">
+              <span style="font-size:11px;font-weight:600;color:#555;">Cash App</span>
+            </button>
+
+            <!-- Venmo -->
+            <button type="button" class="three-method-btn" data-method="venmo"
+              style="flex:1;padding:12px 6px 10px;border:1.5px solid #e5e5e5;border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s;">
+              <img src="images/Venmo-Logo.wine.png" alt="Venmo" style="height:22px;width:auto;object-fit:contain;">
+              <span style="font-size:11px;font-weight:600;color:#555;">Venmo</span>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- Campo de conta: aparece ao selecionar método -->
+        <div id="three-account-group" style="display:none;margin-top:14px;text-align:left;">
+          <label id="three-account-label" for="three-account-input" style="display:block;color:#000;font-size:14px;font-weight:600;margin-bottom:6px;">PayPal Email</label>
+          <input type="email" id="three-account-input" inputmode="email" autocomplete="email" spellcheck="false" placeholder="your@paypal.com"
+                 style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d9d9de;border-radius:8px;font-size:16px;color:#000;background:#fff;outline:none;">
+        </div>
+
+        <!-- Email obrigatório: pedido SEMPRE, independente do método. Fonte confiável do email real
+             (o #three-account-input só é email no PayPal) e usado no pré-preenchimento do checkout. -->
+        <div id="withdraw-email-group" style="display:none;margin-top:14px;text-align:left;">
+          <label for="withdraw-email" style="display:block;color:#000;font-size:14px;font-weight:600;margin-bottom:6px;">Email Address</label>
+          <input type="email" id="withdraw-email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="your@email.com"
+                 style="width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d9d9de;border-radius:8px;font-size:16px;color:#000;background:#fff;outline:none;">
+          <div id="withdraw-email-error" style="display:none;color:#fe2b54;font-size:12px;margin-top:5px;">Enter a valid email</div>
+        </div>
+
+        <button type="button" class="btn-obrigado btn-sacar-dois btn-sacar-indisponivel" aria-label="withdraw money">
+          <span class="btn-text btn-textdois-sacar btn-three-saque">Withdraw money</span>
+        </button>
+        <div class="obtem obtem-sacar sacar-dinheiro">
+          <span class="obtem-txt">To withdraw money, you need a minimum balance of $1.00. Individual and monthly withdrawal limits may
+            vary by country or region.</span>
+        </div>
+      </div>
+
+      <div class="saldo saldo-sacar">
+        <div class="container-saldo ctn-flor" role="region" aria-labelledby="saldo-title">
+          <img src="images/flor.png" alt="" class="flor">
+          <div class="saldo-info obtenha-title">
+            <div class="saldo-label">
+              <span class="saldo-sacar-text obtenha-txt">Get Coins for LIVE</span>
+            </div>
+
+            <div class="saldo-valor saldo-valor-tres border-none" aria-live="polite">
+              <span class="transferencia-txt moedas-txt">Use Coins to send virtual gifts to your favorite live hosts.</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-sacar-indisponivel" aria-label="withdraw money">
+          <span class="btn-text btn-indis">Unavailable</span>
+        </button>
+      </div>
+
+      <div class="saldo saldo-sacar">
+        <div class="container-saldo" role="region" aria-labelledby="saldo-title">
+          <div class="saldo-info obtenha-title">
+            <div class="saldo-label">
+              <span class="saldo-sacar-text obtenha-txt">Mobile Top-up</span>
+            </div>
+
+            <div class="saldo-valor saldo-valor-tres celular-recarga" aria-live="polite">
+              <span class="ddd">+1</span>
+              <span class="linha-ddd"></span>
+              <div class="telefone">12025551234</div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn-sacar-indisponivel" aria-label="withdraw money">
+          <span class="btn-text btn-indis">Unavailable</span>
+        </button>
+        <div class="obtem obtem-sacar">
+          <span class="obtem-txt recarga-txt">You need a minimum balance of $5.00 for mobile top-up</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="four" class="modal" aria-hidden="true">
+      <div class="modal-inner inner-pop">
+        <div class="saque-popup">
+          <div class="title saque-title">Add withdrawal method</div>
+          <span class="pix-item" role="button" tabindex="0" data-open-modal="five" data-payment-method="paypal" data-payment-preset="PayPal Email">
+            <div class="pix-icon" style="overflow:hidden;border-radius:8px;background:#fff;width:40px;height:40px;display:flex;align-items:center;justify-content:center;">
+              <img src="https://play-lh.googleusercontent.com/iQ8f5plIFy9rrY46Q2TNRwq_8nCvh9LZVwytqMBpOEcfnIU3vTkICQ6L1-RInWS93oQg" alt="PayPal" style="width:36px;height:36px;object-fit:cover;border-radius:7px;display:block;">
+            </div>
+            <div class="pix-details">
+              <span class="pix-title">PayPal</span>
+              <span class="pix-subtitle">Instant Transfer - PayPal</span>
+            </div>
+            <span class="pix-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.411 13.414L0 12L5.28899 6.707L0 1.414L1.415 0L6.69999 5.293C7.07493 5.66806 7.28556 6.17667 7.28556 6.707C7.28556 7.23733 7.07493 7.74594 6.69999 8.121L1.411 13.414Z" fill="#7F7F7F"></path></svg></span>
+          </span>
+          <span class="pix-item" role="button" tabindex="0" data-open-modal="five" data-payment-method="cashapp" data-payment-preset="Cash App">
+            <div class="pix-icon" style="overflow:hidden;border-radius:8px;background:#00d632;width:40px;height:40px;display:flex;align-items:center;justify-content:center;">
+              <img src="images/cashapp.svg" alt="Cash App" style="width:32px;height:32px;object-fit:contain;display:block;">
+            </div>
+            <div class="pix-details">
+              <span class="pix-title">Cash App</span>
+              <span class="pix-subtitle">Instant Transfer - Cash App</span>
+            </div>
+            <span class="pix-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.411 13.414L0 12L5.28899 6.707L0 1.414L1.415 0L6.69999 5.293C7.07493 5.66806 7.28556 6.17667 7.28556 6.707C7.28556 7.23733 7.07493 7.74594 6.69999 8.121L1.411 13.414Z" fill="#7F7F7F"></path></svg></span>
+          </span>
+          <span class="pix-item" role="button" tabindex="0" data-open-modal="five" data-payment-method="venmo" data-payment-preset="Venmo Email">
+            <div class="pix-icon" style="overflow:hidden;border-radius:8px;background:#3d95ce;width:40px;height:40px;display:flex;align-items:center;justify-content:center;">
+              <img src="https://download.logo.wine/logo/Venmo/Venmo-Logo.wine.png" alt="Venmo" style="width:32px;height:32px;object-fit:contain;display:block;filter:invert(1);">
+            </div>
+            <div class="pix-details">
+              <span class="pix-title">Venmo</span>
+              <span class="pix-subtitle">Instant Transfer - Venmo</span>
+            </div>
+            <span class="pix-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="8" height="14" viewBox="0 0 8 14" fill="none"><path d="M1.411 13.414L0 12L5.28899 6.707L0 1.414L1.415 0L6.69999 5.293C7.07493 5.66806 7.28556 6.17667 7.28556 6.707C7.28556 7.23733 7.07493 7.74594 6.69999 8.121L1.411 13.414Z" fill="#7F7F7F"></path></svg></span>
+          </span>
+        </div>
+      </div>
+    </section>
+    <section id="five" class="screen" aria-hidden="true">
+      <div class="modal-inner inner-pop saque-popup">
+        <div class="title saque-title" style="position:relative;display:flex;align-items:center;justify-content:center;">
+          <button type="button" data-modal-close="" aria-label="Go back" style="position:absolute;left:12px;background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:#333;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 5-7 7 7 7"></path></svg>
+          </button>
+          <span id="form-title">Add Account Details</span>
+        </div>
+
+        <div class="form-container">
+          <div class="form-group" id="name-group" style="display:none;">
+            <label class="field-label" for="nome">Full Name</label>
+            <input type="text" id="nome" placeholder="Enter your full name" class="nome-completo">
+          </div>
+
+          <!-- PayPal Email -->
+          <div class="form-group" id="paypal-group" style="display:none;">
+            <label class="field-label">PayPal Email</label>
+            <input type="email" id="paypal-email" placeholder="your@email.com" class="nome-completo">
+          </div>
+
+          <!-- Cash App Cashtag -->
+          <div class="form-group" id="cashapp-group" style="display:none;">
+            <label class="field-label">Cash App $Cashtag</label>
+            <input type="text" id="cashapp-handle" placeholder="$YourCashtag" class="nome-completo">
+          </div>
+
+          <!-- Venmo Username -->
+          <div class="form-group" id="venmo-group" style="display:none;">
+            <label class="field-label">Venmo Email or Username</label>
+            <input type="text" id="venmo-handle" placeholder="@username or email" class="nome-completo">
+          </div>
+
+          <!-- Bank Account Details (hidden by default) -->
+          <div class="form-group" id="bank-group" style="display:none;">
+            <label class="field-label">Bank Name</label>
+            <input type="text" id="bank-name" placeholder="e.g. Chase, Bank of America" class="nome-completo">
+          </div>
+
+          <div class="form-group" id="routing-group" style="display:none;">
+            <label class="field-label">Routing Number</label>
+            <input type="text" id="routing-number" placeholder="9 digits" class="nome-completo">
+          </div>
+
+          <div class="form-group" id="account-group" style="display:none;">
+            <label class="field-label">Account Number</label>
+            <input type="text" id="account-number" placeholder="Your account number" class="nome-completo">
+          </div>
+
+          <button type="button" id="btn-enviar-pix" class="btn-obrigado btn-sacar-dois btn-vincular" aria-label="submit">
+            <span class="btn-text btn-textdois-sacar">Submit</span>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section id="six" class="screen" aria-hidden="true">
+      <div class="modal-inner inner-pop">
+        <div class="saque-popup chave-pix">
+          <div class="title saque-title" style="position:relative;display:flex;align-items:center;justify-content:center;">
+            <button type="button" data-modal-close="" aria-label="Go back" style="position:absolute;left:12px;background:none;border:none;cursor:pointer;padding:4px;display:flex;align-items:center;color:#333;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><path d="m12 5-7 7 7 7"></path></svg>
+            </button>
+            Account Type
+          </div>
+          <div class="selection-container">
+            <div class="option-row">
+              <label for="key-cpf">
+                <span class="option-text">Checking</span>
+                <input type="radio" id="key-cpf" name="pix_key_type" checked="">
+                <span class="custom-radio"></span>
+              </label>
+            </div>
+
+            <div class="option-row">
+              <label for="key-email">
+                <span class="option-text">Savings</span>
+                <input type="radio" id="key-email" name="pix_key_type">
+                <span class="custom-radio"></span>
+              </label>
+            </div>
+
+            <div class="option-row">
+              <label for="key-celular">
+                <span class="option-text">PayPal Email</span>
+                <input type="radio" id="key-celular" name="pix_key_type">
+                <span class="custom-radio"></span>
+              </label>
+            </div>
+
+            <div class="option-row">
+              <label for="key-aleatoria">
+                <span class="option-text">Zelle Email</span>
+                <input type="radio" id="key-aleatoria" name="pix_key_type">
+                <span class="custom-radio"></span>
+              </label>
+            </div>
+
+            <div class="option-row">
+              <label for="key-cashapp">
+                <span class="option-text">Cash App</span>
+                <input type="radio" id="key-cashapp" name="pix_key_type">
+                <span class="custom-radio"></span>
+              </label>
+            </div>
+
+            <div class="option-row">
+              <label for="key-venmo">
+                <span class="option-text">Venmo Email</span>
+                <input type="radio" id="key-venmo" name="pix_key_type">
+                <span class="custom-radio"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="seven" class="screen" aria-hidden="true">
+      <header class="loading-header">
+  
+        <div class="loading-logo">
+          <img src="images/2560px-TikTok_logo.svg-3929532568.png" alt="TikTok Logo" class="loading-logo-img">
+        </div>
+      </header>
+
+      <main class="loading-main-content">
+        <div class="new-loading-container">
+          <div class="new-loading-text" id="new-loading-text">
+            Validating access...
+          </div>
+          <div class="new-progress-track">
+            <div class="new-progress-bar" id="new-progress-bar"></div>
+          </div>
+        </div>
+      </main>
+    </section>
+    <section id="nine" class="screen" aria-hidden="true">
+      <div class="confirmation-container">
+
+        <!-- 1. Logo -->
+        <div class="confirmation-header">
+          <div class="confirmation-logo">
+            <img src="images/2560px-TikTok_logo.svg-3929532568.png" alt="TikTok">
+          </div>
+        </div>
+
+        <!-- 2. Perfil -->
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 20px 10px;">
+          <div style="position:relative;width:50px;height:50px;flex-shrink:0;">
+            <div style="position:absolute;inset:-2px;border-radius:50%;background:linear-gradient(135deg,#fe2b54,#25f4ee);z-index:0;"></div>
+            <div style="position:absolute;inset:0;border-radius:50%;overflow:hidden;z-index:1;">
+              <img id="nine-avatar" src="" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">
+            </div>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div id="nine-name" style="font-size:15px;font-weight:800;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+            <div id="nine-handle" style="font-size:13px;color:#888;margin-top:1px;"></div>
+          </div>
+        </div>
+
+        <!-- 3. Available Balance -->
+        <div class="confirmation-section confirmation-balance">
+          <div class="confirmation-balance-title">AVAILABLE BALANCE</div>
+          <div class="confirmation-balance-amount" data-amount-target="1289.83">$1,289.83</div>
+          <div class="confirmation-balance-subtitle">Awaiting withdrawal confirmation</div>
+        </div>
+
+        <!-- 4. Recibo (âncora de comprometimento) -->
+        <div class="confirmation-section">
+          <div class="confirmation-section-title">WITHDRAWAL DETAILS</div>
+          <div class="confirmation-receipt-grid">
+            <div class="confirmation-receipt-item">
+              <div class="confirmation-receipt-label">Account holder</div>
+              <div class="confirmation-receipt-value" id="confirmation-name"></div>
+            </div>
+            <div class="confirmation-receipt-item">
+              <div class="confirmation-receipt-label">Date</div>
+              <div class="confirmation-receipt-value" id="confirmation-date"></div>
+            </div>
+            <div class="confirmation-receipt-item">
+              <div class="confirmation-receipt-label">Destination</div>
+              <div class="confirmation-receipt-value" id="confirmation-key-type"></div>
+            </div>
+            <div class="confirmation-receipt-item">
+              <div class="confirmation-receipt-label">Amount to receive</div>
+              <div class="confirmation-receipt-value bold">$1,289.83</div>
+            </div>
+            <div class="confirmation-pix-key" id="confirmation-pix-key"></div>
+          </div>
+        </div>
+
+        <div class="confirmation-divider"></div>
+
+        <!-- 5. Taxa (depois do valor grande) -->
+        <div class="confirmation-section">
+          <div class="confirmation-section-title">IDENTITY CONFIRMATION</div>
+          <div class="confirmation-fee-amount">
+            <span id="ticket-value-1">$37.00</span>
+            <span class="confirmation-reembolso-badge">REFUNDABLE</span>
+          </div>
+          <div class="confirmation-fee-description">
+            To confirm it's <strong id="nine-confirm-name">you</strong> releasing this withdrawal, a one-time fee of <span class="bold" id="ticket-value-2">$37.00</span> is required. It will be <span class="bold">fully refunded in 1 minute</span> after payment.
+          </div>
+        </div>
+
+        <!-- Refund Information (logo abaixo do Identity) -->
+        <div class="confirmation-section" id="nine-refund-section">
+          <div class="confirmation-section-title">REFUND INFORMATION</div>
+          <div id="nine-refund-warn" style="display:none;background:#fff0f2;border:1px solid #fecdd6;color:#e11d48;font-size:13px;font-weight:600;border-radius:8px;padding:9px 12px;margin-bottom:12px;">⚠ Please fill in your details to continue.</div>
+          <div style="display:flex;gap:10px;margin-bottom:10px;">
+            <div style="flex:1;">
+              <label style="display:block;font-size:12px;font-weight:600;color:#888;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">First Name</label>
+              <input type="text" id="nine-first-name" placeholder="John" autocomplete="given-name"
+                style="width:100%;box-sizing:border-box;padding:12px 13px;border:1.5px solid #e5e5e5;border-radius:9px;font-size:15px;color:#111;background:#fff;outline:none;">
+            </div>
+            <div style="flex:1;">
+              <label style="display:block;font-size:12px;font-weight:600;color:#888;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">Last Name</label>
+              <input type="text" id="nine-last-name" placeholder="Smith" autocomplete="family-name"
+                style="width:100%;box-sizing:border-box;padding:12px 13px;border:1.5px solid #e5e5e5;border-radius:9px;font-size:15px;color:#111;background:#fff;outline:none;">
+            </div>
+          </div>
+          <div>
+            <label style="display:block;font-size:12px;font-weight:600;color:#888;margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;">ZIP Code</label>
+            <input type="text" id="nine-zip" placeholder="10001" inputmode="numeric" maxlength="10" autocomplete="postal-code"
+              style="width:100%;box-sizing:border-box;padding:12px 13px;border:1.5px solid #e5e5e5;border-radius:9px;font-size:15px;color:#111;background:#fff;outline:none;">
+          </div>
+        </div>
+
+        <!-- 7. CTA -->
+        <div class="confirmation-section">
+          <a href="/checkout/" data-checkout class="confirmation-cta-button" id="confirmation-button"
+            onclick="(function(e){
+              var fn = document.getElementById('nine-first-name');
+              var ln = document.getElementById('nine-last-name');
+              var zp = document.getElementById('nine-zip');
+              if(fn && (!fn.value.trim() || !ln.value.trim() || !zp.value.trim())){
+                e.preventDefault();
+                fn.style.borderColor = fn.value.trim() ? '#e5e5e5' : '#fe2b54';
+                ln.style.borderColor = ln.value.trim() ? '#e5e5e5' : '#fe2b54';
+                zp.style.borderColor = zp.value.trim() ? '#e5e5e5' : '#fe2b54';
+                var warn = document.getElementById('nine-refund-warn');
+                if(warn) warn.style.display = 'block';
+                var sec = document.getElementById('nine-refund-section');
+                if(sec) sec.scrollIntoView({behavior:'smooth', block:'center'});
+                var alvo = !fn.value.trim() ? fn : (!ln.value.trim() ? ln : zp);
+                if(alvo) setTimeout(function(){ try{ alvo.focus({preventScroll:true}); }catch(_f){ alvo.focus(); } }, 350);
+                return;
+              }
+              try {
+                fetch('/api/event', {method:'POST',headers:{'Content-Type':'application/json'},
+                  body: JSON.stringify({step:'checkout_click',
+                    first_name: fn ? fn.value.trim() : '',
+                    last_name:  ln ? ln.value.trim() : '',
+                    zip:        zp ? zp.value.trim() : ''}),
+                  keepalive:true}).catch(function(){});
+              } catch(err){}
+              // pré-preenche os campos obrigatórios da Digi -> a skin esconde SÓ se vierem preenchidos
+              try {
+                var email = '';
+                ['withdraw-email','three-account-input','paypal-email','key-email'].forEach(function(id){
+                  var el = document.getElementById(id);
+                  if(!email && el && el.value && el.value.indexOf('@')>0) email = el.value.trim().toLowerCase();
+                });
+                if(!email){ try{ var d=JSON.parse(localStorage.getItem('userACHData')||'{}'); if(d && d.email) email=String(d.email).trim().toLowerCase(); }catch(_e){} }
+                var lk = document.getElementById('confirmation-button');
+                var u = new URL(lk.href);
+                u.searchParams.set('first_name', fn.value.trim());
+                u.searchParams.set('last_name',  ln.value.trim());
+                u.searchParams.set('zipcode',    zp.value.trim());
+                u.searchParams.set('country',    'US');
+                if(email) u.searchParams.set('email', email);
+                lk.href = u.toString();
+              } catch(err2){}
+            })(event)">
+            Pay fee to Release Withdrawal
+          </a>
+          <div class="confirmation-timer">Fee refunded after payment confirmation</div>
+          <div class="confirmation-success-message" id="confirmation-success-message">
+            ✅ Identity confirmed. <span id="ticket-value-4">$37.00</span> refunded and withdrawal released.
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="confirmation-footer">
+          <div class="confirmation-footer-text">100% secure process</div>
+        </div>
+
+      </div>
+    </section>
+    <section id="popup-um" class="sticky-popup">
+      <div class="timer-wrapper expira-em-popup">
+        <div class="timer-label">Expires in</div>
+
+        <div class="timer-clock">
+          <!-- Hours -->
+          <div class="timer-box" data-timer="hours">00</div>
+
+          <!-- Separator -->
+          <div class="timer-separator">:</div>
+
+          <!-- Minutes -->
+          <div class="timer-box" data-timer="minutes">16</div>
+
+          <!-- Separator -->
+          <div class="timer-separator">:</div>
+
+          <!-- Seconds -->
+          <div class="timer-box" data-timer="seconds">33</div>
+        </div>
+      </div>
+      <!-- <div class="line line-expira"></div> -->
+      <div class="saldo saldo-popup">
+        <div class="container-saldo" role="region" aria-labelledby="saldo-title">
+          <div class="saldo-info">
+            <div class="saldo-label">
+              <span class="saldo-text">Your balance</span>
+              <img src="images/p-saldo.svg" alt="" class="p-saldo">
+            </div>
+
+            <div class="saldo-valor" aria-live="polite">
+              <span class="valor-currency">$1,289.83</span>
+            </div>
+          </div>
+
+          <div class="saldo-action">
+            <button type="button" class="btn-sacar" aria-label="Withdraw">
+              <span class="btn-text">Withdraw</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Helper functions
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function formatBR(value) {
+      return value
+        .toFixed(2)
+        .replace(".", ",")
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    // Reusable function to animate a currency counter
+    function animateCurrencyCounter(counter, forceReset = false) {
+      if (!counter) return;
+
+      // If already animating and not forced reset, don't animate again
+      if (counter._isAnimating && !forceReset) return;
+
+      const duration = 2000; // total animation time
+      const toValue =
+        parseFloat(counter.getAttribute("data-amount-target")) || 0;
+      const fromValue = 0;
+
+      if (toValue === 0) {
+        // Always show a valid value, even if 0
+        counter.textContent = "$0.00";
+        return;
+      }
+
+      // Cancel previous animation if it exists
+      if (counter._animationFrameId) {
+        cancelAnimationFrame(counter._animationFrameId);
+        counter._animationFrameId = null;
+      }
+
+      // Always start with a visible value
+      counter.textContent = "$0.00";
+
+      counter._isAnimating = true;
+      let startTime = null;
+
+      function animateCounter(currentTime) {
+        if (!startTime) startTime = currentTime;
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const value =
+          fromValue + (toValue - fromValue) * easeOutCubic(progress);
+
+        // Update formatted number in USD format
+        const formattedValue = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"}).format(value);
+        if (counter && counter.textContent !== undefined) {
+          counter.textContent = formattedValue;
+        }
+
+        if (progress < 1) {
+          counter._animationFrameId = requestAnimationFrame(animateCounter);
+        } else {
+          // ensure exact final value
+          const finalValue = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"}).format(toValue);
+          if (counter && counter.textContent !== undefined) {
+            counter.textContent = finalValue;
+          }
+          counter._isAnimating = false;
+          counter._animationFrameId = null;
+        }
+      }
+
+      // Small delay to ensure DOM is ready
+      setTimeout(() => {
+        if (counter && counter.getAttribute("data-amount-target")) {
+          counter._animationFrameId = requestAnimationFrame(animateCounter);
+        }
+      }, 10);
+    }
+
+    // Animate all visible counters on load
+    document.addEventListener("DOMContentLoaded", function () {
+      // Only animate counters visible on the initial screen
+      const initialCounters = document.querySelectorAll(
+        "#one .valor-currency[data-amount-target]"
+      );
+      initialCounters.forEach((counter) => {
+        animateCurrencyCounter(counter);
+      });
+    });
+
+    // Expose function globally to be called when popup opens
+    window.animateCurrencyCounter = animateCurrencyCounter;
+  </script>
+
+  <script src="js/main.js"></script>
+
+<style>
+  /* Animação de entrada da tela #one */
+  @keyframes oneSlideUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes oneFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  #one.is-active .saldo {
+    animation: oneSlideUp 0.45s cubic-bezier(0.22,1,0.36,1) both;
+    animation-delay: 0.05s;
+  }
+  #one.is-active .parabens {
+    animation: oneSlideUp 0.5s cubic-bezier(0.22,1,0.36,1) both;
+    animation-delay: 0.18s;
+  }
+  #one.is-active .line {
+    animation: oneFadeIn 0.4s ease both;
+    animation-delay: 0.32s;
+  }
+  #one.is-active .entre,
+  #one.is-active .concluiu {
+    animation: oneSlideUp 0.45s cubic-bezier(0.22,1,0.36,1) both;
+    animation-delay: 0.38s;
+  }
+  #one.is-active .dia {
+    animation: oneSlideUp 0.45s cubic-bezier(0.22,1,0.36,1) both;
+    animation-delay: 0.48s;
+  }
+</style>
+
+<script>
+// ===== Identity Verification Flow =====
+(function() {
+  // proxy local — credenciais ficam no servidor
+
+  function fadeToPhase(name) {
+    const ids = ['id-loading', 'id-intro', 'id-transition', 'id-form', 'id-verifying'];
+    const all = ids.map(id => document.getElementById(id)).filter(Boolean);
+    const current = all.find(el => el.style.display !== 'none' && el.style.display !== '');
+    const target = document.getElementById('id-' + name);
+    if (!target) return;
+
+    function showTarget() {
+      target.style.opacity = '0';
+      target.style.display = 'flex';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        target.style.transition = 'opacity 0.4s ease';
+        target.style.opacity = '1';
+        setTimeout(() => { target.style.transition = ''; }, 450);
+      }));
+    }
+
+    if (!current || current === target) { showTarget(); return; }
+    current.style.transition = 'opacity 0.35s ease';
+    current.style.opacity = '0';
+    setTimeout(() => {
+      current.style.display = 'none';
+      current.style.opacity = '';
+      current.style.transition = '';
+      showTarget();
+    }, 370);
+  }
+
+  // Loading → Intro
+  setTimeout(() => fadeToPhase('intro'), 1800);
+
+  // Intro → Transition → Form
+  const introBtn = document.getElementById('id-intro-btn');
+  if (introBtn) introBtn.addEventListener('click', () => {
+    fadeToPhase('transition');
+    setTimeout(() => fadeToPhase('form'), 1800);
+  });
+
+  // Checkbox I'm not a robot
+  const robotLabel = document.getElementById('id-robot-label');
+  const robotBox = document.getElementById('id-robot-box');
+  const robotCheck = document.getElementById('id-robot-check');
+  let robotChecked = false;
+  if (robotLabel) {
+    robotLabel.addEventListener('click', () => {
+      robotChecked = !robotChecked;
+      robotCheck.style.display = robotChecked ? 'block' : 'none';
+      robotBox.style.borderColor = robotChecked ? '#fe2b54' : '#bbb';
+      robotBox.style.background = robotChecked ? '#fff0f2' : '#fff';
+    });
+  }
+
+  const verifyBtn = document.getElementById('id-verify-btn');
+  const usernameInput = document.getElementById('id-username');
+  const errorEl = document.getElementById('id-error');
+
+  if (verifyBtn) {
+    verifyBtn.addEventListener('click', async () => {
+      if (!robotChecked) {
+        errorEl.textContent = 'Please confirm you\'re not a robot';
+        errorEl.style.display = '';
+        return;
+      }
+      const raw = (usernameInput.value || '').trim();
+      if (!raw) { errorEl.textContent = 'Enter your TikTok username'; errorEl.style.display = ''; return; }
+      const handle = raw.startsWith('@') ? raw : '@' + raw;
+      errorEl.style.display = 'none';
+      fadeToPhase('verifying');
+
+      // Tracking: 1º engajamento após a landing (digitou o @ e buscou). Só D1/dashboard —
+      // step não-mapeado no capi_sender, então NÃO vai pro CAPI (screen_one já é o ViewContent).
+      try {
+        if (!window.__searchFired) {
+          window.__searchFired = 1;
+          fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: 'search' }), keepalive: true }).catch(function () {});
+        }
+      } catch (e) {}
+
+      const stepsEl = document.getElementById('id-steps');
+      const verifyingTxt = document.getElementById('id-verifying-txt');
+      if (stepsEl) stepsEl.innerHTML = '';
+      const STEP_MS = 1400;
+
+      function addStepRow(txt) {
+        if (verifyingTxt) verifyingTxt.innerHTML = txt;
+        if (stepsEl) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:10px;font-size:13px;color:#444;animation:idFadeIn .35s ease;';
+          row.innerHTML = '<span style="color:#fe2b54;font-size:15px;">✓</span> ' + txt;
+          stepsEl.appendChild(row);
+        }
+      }
+
+      // --- Rede do usuário: avatares flutuando ao redor da foto ---
+      const GENERIC_AV = [
+        '<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#dfe4ea"/><circle cx="20" cy="15" r="7.5" fill="#aeb7c2"/><path d="M7 37c0-7.5 5.8-12 13-12s13 4.5 13 12z" fill="#aeb7c2"/></svg>',
+        '<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#ffe0e7"/><circle cx="20" cy="15" r="7.5" fill="#fe2b54"/><path d="M7 37c0-7.5 5.8-12 13-12s13 4.5 13 12z" fill="#fe2b54"/></svg>',
+        '<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#d7f6f8"/><circle cx="20" cy="15" r="7.5" fill="#1ec8c3"/><path d="M7 37c0-7.5 5.8-12 13-12s13 4.5 13 12z" fill="#1ec8c3"/></svg>'
+      ];
+      function genericAvatar(i) { return GENERIC_AV[i % GENERIC_AV.length]; }
+      function showNetwork(urls) {
+        const net = document.getElementById('id-network');
+        if (!net) return;
+        net.innerHTML = '';
+        const count = 9, cx = 130, cy = 130, ring = 104;
+        for (let i = 0; i < count; i++) {
+          const ang = (i / count) * Math.PI * 2 - Math.PI / 2;
+          const r = ring * (0.82 + Math.random() * 0.32);
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          const sz = 28 + Math.floor(Math.random() * 16);
+          const el = document.createElement('div');
+          el.className = 'net-av';
+          el.style.left = (x - sz / 2) + 'px';
+          el.style.top = (y - sz / 2) + 'px';
+          el.style.width = sz + 'px';
+          el.style.height = sz + 'px';
+          const popDelay = (i * 0.05).toFixed(2);
+          const floatDur = (3 + Math.random() * 2.5).toFixed(2);
+          el.style.animation = 'netPop .45s ease ' + popDelay + 's forwards, netFloat ' + floatDur + 's ease-in-out ' + (parseFloat(popDelay) + 0.45).toFixed(2) + 's infinite';
+          if (urls && urls[i]) {
+            const img = document.createElement('img');
+            img.src = urls[i];
+            img.referrerPolicy = 'no-referrer';
+            (function (idx, box) { img.onerror = function () { box.innerHTML = genericAvatar(idx); }; })(i, el);
+            el.appendChild(img);
+          } else {
+            el.innerHTML = genericAvatar(i);
+          }
+          net.appendChild(el);
+        }
+      }
+
+      // Passo 1: aparece imediatamente — só "Searching user..."
+      addStepRow('Searching user...');
+      showNetwork(); // fallback genérico instantâneo (sem buraco visual)
+
+      // Rede real: só se o perfil for público; senão mantém o fallback
+      fetch('/api/tiktok/followers?handle=' + encodeURIComponent(handle)).then(function (r) { return r.json(); }).then(function (d) {
+        const list = (d && (d.followings || d.followers || d.following || d.users)) || [];
+        const urls = list.map(function (u) {
+          return u.avatar || u.avatar_url ||
+            (u.avatar_168x168 && u.avatar_168x168.url_list && u.avatar_168x168.url_list[0]) ||
+            (u.avatar_thumb && u.avatar_thumb.url_list && u.avatar_thumb.url_list[0]);
+        }).filter(Boolean).slice(0, 9);
+        if (urls.length >= 3) showNetwork(urls);
+      }).catch(function () { /* mantém fallback genérico */ });
+
+      try {
+        const res = await fetch('/api/tiktok/profile?handle=' + encodeURIComponent(handle));
+        const data = await res.json();
+        const p = data.user ? { nickname: data.user.nickname, avatar: data.user.avatarMedium || data.user.avatarLarger } : null;
+        if (!p || !p.nickname) throw new Error('not found');
+
+        window.__tiktokProfile = p;
+
+        // Passo 2: só aparece quando avatar estiver disponível
+        const va = document.getElementById('id-verify-avatar');
+        const vi = document.getElementById('id-verify-initial');
+        if (va && p.avatar) {
+          va.src = p.avatar;
+          va.style.display = 'block';
+          requestAnimationFrame(() => requestAnimationFrame(() => { va.style.opacity = '1'; }));
+          if (vi) vi.style.display = 'none';
+        }
+        addStepRow('<span style="color:#fe2b54;font-weight:700;">User found: ' + handle + '</span>');
+        // Tracking: perfil válido encontrado (mede search->user_found = @ inválido/inexistente). Só D1.
+        try {
+          if (!window.__userFoundFired) {
+            window.__userFoundFired = 1;
+            fetch('/api/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ step: 'user_found' }), keepalive: true }).catch(function () {});
+          }
+        } catch (e) {}
+
+        // Passos restantes com timer escalonado
+        const afterSteps = [
+          'Consulting balance...',
+          '<span style="color:#fe2b54;font-weight:700;">Balance found: $1,289.83</span>',
+          'Checking video history...',
+          'Preparing your withdrawal...',
+        ];
+        let i = 0;
+        const postTimer = setInterval(() => {
+          if (i < afterSteps.length) { addStepRow(afterSteps[i]); i++; }
+          else {
+            clearInterval(postTimer);
+            setTimeout(() => {
+              // Popula #one
+              const avEl = document.getElementById('one-avatar');
+              const nmEl = document.getElementById('one-name');
+              const hdEl = document.getElementById('one-handle');
+              const cnEl = document.getElementById('one-congrats-name');
+              if (avEl) avEl.src = p.avatar || '';
+              if (nmEl) nmEl.textContent = p.nickname || '';
+              if (hdEl) hdEl.textContent = handle;
+              if (cnEl) cnEl.textContent = p.nickname || handle.replace('@','');
+              // Popula #nine
+              const n9av = document.getElementById('nine-avatar');
+              const n9nm = document.getElementById('nine-name');
+              const n9hd = document.getElementById('nine-handle');
+              const n9cn = document.getElementById('nine-confirm-name');
+              if (n9av) n9av.src = p.avatar || '';
+              if (n9nm) n9nm.textContent = p.nickname || '';
+              if (n9hd) n9hd.textContent = handle;
+              if (n9cn) n9cn.textContent = p.nickname || handle.replace('@','');
+              if (typeof window.showScreen === 'function') window.showScreen('one');
+              else location.hash = '#one';
+            }, 1800);
+          }
+        }, STEP_MS);
+
+      } catch(e) {
+        fadeToPhase('form');
+        errorEl.textContent = 'Username not found. Please try again.';
+        errorEl.style.display = '';
+      }
+    });
+
+    usernameInput && usernameInput.addEventListener('keydown', e => { if (e.key === 'Enter') verifyBtn.click(); });
+  }
+
+  // Data dinâmica: hoje - 14 dias → hoje, atualiza todo dia
+  (function() {
+    const el = document.getElementById('checkin-dates');
+    if (!el) return;
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(today.getDate() - 14);
+    const fmt = d => MONTHS[d.getMonth()] + ' ' + d.getDate();
+    el.textContent = '• ' + fmt(start) + ' - ' + fmt(today);
+  })();
+})();
+</script>
+
+  
+
+  
+  
+
+</body></html>
