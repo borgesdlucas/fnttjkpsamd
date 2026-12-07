@@ -41,6 +41,22 @@ export default async function handler(req, res) {
       lang: "en",
       product_key: PRODUCT_KEY
     };
+    // Repassa todos os params que chegaram na URL (sku, utm_*, custom, aff_sub,
+    // sck, sub1, etc.) pro metadata, pra casar a venda no webhook. Nao sobrescreve
+    // os campos fixos acima; cap de 40 chaves e 300 chars por valor.
+    if (body.params && typeof body.params === "object") {
+      let count = 0;
+      for (const k of Object.keys(body.params)) {
+        if (count >= 40) break;
+        const key = String(k).slice(0, 60);
+        if (!key || key in metadata) continue;
+        const val = body.params[k];
+        if (val == null || val === "") continue;
+        metadata[key] = String(val).slice(0, 300);
+        count++;
+      }
+    }
+    // Campos canonicos (vencem qualquer versao vinda em params).
     if (body.ttclid) metadata.ttclid = String(body.ttclid).slice(0, 200);
     if (body.ttp) metadata.ttp = String(body.ttp).slice(0, 200);
     if (body.oid) metadata.oid = String(body.oid).slice(0, 80);

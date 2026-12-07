@@ -90,6 +90,11 @@
   try {
     var q = new URLSearchParams(location.search || "");
     var oid = getOrCreateOid();
+    // Repassa TODOS os params que chegaram na URL (ttclid, sku, utm_*, custom,
+    // aff_sub, sck, sub1, etc.) pro metadata da sessao, pra casar a venda no
+    // webhook. ttclid/ttp/oid tambem vao explicitos (campos canonicos).
+    var allParams = {};
+    q.forEach(function (v, k) { if (v) allParams[k] = v; });
     var res = await fetch("/api/checkout-sessions/embedded", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -99,7 +104,8 @@
         oid: oid,
         ttclid: q.get("ttclid") || "",
         ttp: q.get("ttp") || "",
-        lang: "en"
+        lang: "en",
+        params: allParams
       })
     });
     var json = await res.json();

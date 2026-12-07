@@ -91,6 +91,18 @@ async function createEmbedded(req, res) {
     lang: "en",
     product_key: PRODUCT_KEY
   };
+  if (body.params && typeof body.params === "object") {
+    let count = 0;
+    for (const k of Object.keys(body.params)) {
+      if (count >= 40) break;
+      const key = String(k).slice(0, 60);
+      if (!key || key in metadata) continue;
+      const val = body.params[k];
+      if (val == null || val === "") continue;
+      metadata[key] = String(val).slice(0, 300);
+      count++;
+    }
+  }
   if (body.ttclid) metadata.ttclid = String(body.ttclid).slice(0, 200);
   if (body.ttp) metadata.ttp = String(body.ttp).slice(0, 200);
   if (body.oid) metadata.oid = String(body.oid).slice(0, 80);
