@@ -1,661 +1,297 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-US">
 <head>
- <meta charset="UTF-8">
- <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <meta name="robots" content="noindex, nofollow" />
- <title>Payout on hold</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Payout on hold — TikTok</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- TikTok Pixel -->
+    <script>
+    !function (w, d, t) {
+      w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
+      ttq.load('D4N6TVRC77UA1JCQ3RM0');
+      ttq.load('D8PNCAJC77U2T659LQMG');
+      ttq.load('D9IP6FJC77U820ARL3EG');
+      var BK_AB = 'light';
+      var BK_CID = 'bk-ab-light';
+      w.BK_AB = BK_AB;
+      w.BK_CID = BK_CID;
+      ttq.page();
+      try { ttq.track('ViewContent', { content_id: BK_CID, content_name: BK_CID }); } catch (_) {}
+      document.addEventListener('click', function (e) {
+        try {
+          var el = e.target.closest && e.target.closest('a[href*="vendepay.com"], a[href*="checkout"]');
+          if (el) {
+            var cid = BK_CID + '-a';
+            ttq.track('InitiateCheckout', { content_id: cid, content_name: cid });
+          }
+        } catch (_) {}
+      });
+    }(window, document, 'ttq');
+    </script>
+
+    <!-- UTM capture + link decoration -->
+    <script>
+    (function () {
+      var KEY = 'ht_utms';
+      var url = new URLSearchParams(window.location.search);
+      var incoming = {}; url.forEach(function (v, k) { incoming[k] = v; });
+      incoming.bk_ab = incoming.bk_ab || window.BK_AB || 'light';
+      incoming.bk_test = incoming.bk_test || 'bk_theme_v1';
+      var saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+      var all = Object.assign({}, saved, incoming);
+      try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {}
+      try {
+        var cur = new URL(window.location.href), changed = false;
+        Object.keys(all).forEach(function (k) { if (!cur.searchParams.has(k)) { cur.searchParams.set(k, all[k]); changed = true; } });
+        if (changed) history.replaceState(null, '', cur.toString());
+      } catch (e) {}
+      function decorate() {
+        document.querySelectorAll('a[href]').forEach(function (a) {
+          try {
+            var u = new URL(a.href, window.location.origin);
+            if (u.protocol.indexOf('http') !== 0) return;
+            Object.keys(all).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, all[k]); });
+            a.href = u.toString();
+          } catch (e) {}
+        });
+      }
+      if (document.readyState !== 'loading') decorate(); else document.addEventListener('DOMContentLoaded', decorate);
+      window.htUtms = all;
+    })();
+    </script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+        html, body { margin: 0; padding: 0; overflow-x: hidden; }
+        body {
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+            background: #f5f5f5;
+            color: #000;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .screens { width: 100%; max-width: 480px; margin: 0 auto; padding: 0 16px 40px; }
+
+        /* ===== Keyframes do funil ===== */
+        @keyframes oneSlideUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes oneFadeIn  { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes idDot      { 0%,80%,100% { transform: scale(.5); opacity: .3; } 40% { transform: scale(1); opacity: 1; } }
+        @keyframes netPop     { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+        @keyframes pulseClaim { 0% { transform: scale(1); box-shadow: 0 6px 24px rgba(254,43,84,.35); } 50% { transform: scale(1.03); box-shadow: 0 8px 36px rgba(254,43,84,.55); } 100% { transform: scale(1); box-shadow: 0 6px 24px rgba(254,43,84,.35); } }
+        @keyframes pulseDot   { 0%,100% { box-shadow: 0 0 0 4px rgba(34,197,94,.16); } 50% { box-shadow: 0 0 0 8px rgba(34,197,94,.02); } }
+        @keyframes urgentBlink{ 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+        @keyframes lockBreath { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+        @keyframes twinkle    { 0%,100% { transform: scale(1) rotate(0); opacity: 1; } 50% { transform: scale(1.3) rotate(18deg); opacity: .75; } }
+        @keyframes shine      { 0% { left: -60%; } 45%,100% { left: 130%; } }
+        @keyframes strike     { from { width: 0; } to { width: 100%; } }
+
+        /* Entrada escalonada (igual #one.is-active do funil) */
+        .ea { animation: oneSlideUp .5s cubic-bezier(0.22,1,0.36,1) both; }
+        .ea-1 { animation-delay: .04s; } .ea-2 { animation-delay: .14s; }
+        .ea-3 { animation-delay: .26s; } .ea-4 { animation-delay: .40s; }
+        .ea-5 { animation-delay: .54s; } .ea-6 { animation-delay: .68s; }
+        .ef { animation: oneFadeIn .45s ease both; }
+
+        /* TITLE BAR */
+        .title { height: 51px; display: flex; align-items: center; justify-content: center; }
+        .title img { height: 28px; width: auto; display: block; }
+
+        /* TIMER BAR cinza nativo (igual .expira-saldo do funil) + progresso */
+        .expira-saldo { width: 100vw; position: relative; left: 50%; margin-left: -50vw; margin-bottom: 26px; }
+        .timer-wrapper {
+            position: relative; background-color: #e6e6e6; border-radius: 4px; height: 36px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            max-width: 480px; margin: 0 auto; overflow: hidden;
+        }
+        .timer-wrapper .ct-label { color: #000; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .4px; }
+        .timer-wrapper .ct-time  { color: #fe2b54; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .timer-wrapper .ct-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: linear-gradient(90deg, #fe2b54, #25f4ee); transition: width 1s linear; }
+        .timer-wrapper.urgent .ct-time { animation: urgentBlink .9s ease-in-out infinite; }
+        .timer-wrapper.urgent .ct-bar  { background: #fe2b54; }
+
+        /* HERO */
+        .bk-hero { text-align: center; padding: 2px 4px 26px; }
+        .bk-hero .eyebrow { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 2.5px; text-transform: uppercase; color: #747378; margin-bottom: 18px; }
+        .bk-hero .eyebrow::before, .bk-hero .eyebrow::after {
+            content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+            vertical-align: middle; margin: 0 9px 2px; animation: idDot 1.4s ease-in-out infinite;
+        }
+        .bk-hero .eyebrow::before { background: #fe2b54; }
+        .bk-hero .eyebrow::after  { background: #25f4ee; animation-delay: .35s; }
+        .bk-hero h1 {
+            margin: 0 0 18px; font-size: clamp(42px, 12vw, 58px); font-weight: 800; line-height: 1.0;
+            letter-spacing: -1.8px; color: #161823;
+        }
+        .bk-hero h1 span { color: #4b4c55; }
+        .bk-hero p { margin: 0 auto 18px; max-width: 340px; font-size: clamp(18px, 4.6vw, 22px); font-weight: 500; line-height: 1.4; color: #3a3b42; }
+        .bk-hero p .hl {
+            display: inline-block; background: #fe2b54; color: #fff; font-weight: 800;
+            padding: 1px 11px; border-radius: 9px; white-space: nowrap;
+            animation: netPop .5s cubic-bezier(0.22,1,0.36,1) .5s both;
+        }
+        .reserved-pill {
+            display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 99px;
+            background: #fff; border: 1px solid #e6e7eb; color: #3a3b42; font-size: 13px; font-weight: 700;
+            box-shadow: 0 4px 14px rgba(22,24,35,.04);
+        }
+        .reserved-pill i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.16); animation: pulseDot 1.6s ease-in-out infinite; }
+
+        /* CARD base */
+        .card { background: #fff; border-radius: 20px; box-shadow: 0 1px 18.4px 0 rgba(0,0,0,.03); padding: 24px; margin-bottom: 16px; }
+
+        /* NOTICE — cadeado à esquerda (horizontal, como a referência) */
+        .notice { display: flex; align-items: center; gap: 18px; }
+        .notice-icon {
+            flex: 0 0 68px; width: 68px; height: 68px; border-radius: 18px;
+            display: flex; align-items: center; justify-content: center; position: relative;
+        }
+        .notice-icon::before { content: ""; position: absolute; inset: 0; border-radius: 18px; padding: 2px; background: linear-gradient(135deg, #fe2b54, #25f4ee); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+        .notice-icon .fill { position: absolute; inset: 2px; border-radius: 16px; background: linear-gradient(180deg, #fff7f9, #ffe9ef); }
+        .notice-icon svg { width: 30px; height: 30px; position: relative; z-index: 1; animation: lockBreath 2.6s ease-in-out infinite; }
+        .notice-title { font-size: 21px; font-weight: 800; letter-spacing: -.4px; color: #161823; margin-bottom: 7px; line-height: 1.15; }
+        .notice-text { font-size: 15px; line-height: 1.45; color: #5c5c66; font-weight: 500; }
+        .notice-text strong { color: #161823; font-weight: 700; }
+
+        /* OFFER card (centrado) */
+        .offer-card { text-align: center; border: 1.5px solid #fbdbe3; background: radial-gradient(circle at 50% 0%, rgba(254,43,84,.05), transparent 55%), #fff; }
+        .offer-badge {
+            display: inline-flex; align-items: center; gap: 7px; border: 1px solid #ffd0db; background: #fff6f7;
+            color: #c2184a; border-radius: 99px; padding: 7px 16px; font-size: 12px; font-weight: 800;
+            letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 18px;
+        }
+        .offer-badge .star { display: inline-block; color: #fe2b54; animation: twinkle 1.8s ease-in-out infinite; }
+        .offer-from { font-size: 15px; color: #747378; font-weight: 500; margin-bottom: 4px; }
+        .offer-from s { position: relative; text-decoration: none; color: #b0b0b5; }
+        .offer-from s::after { content: ""; position: absolute; left: 0; top: 52%; height: 2px; width: 0; background: #fe2b54; animation: strike .45s ease-out .9s forwards; }
+        .offer-price { font-size: 62px; line-height: 1; font-weight: 800; letter-spacing: -2.5px; color: #161823; margin: 4px 0 16px; animation: netPop .55s cubic-bezier(0.22,1,0.36,1) 1.1s both; }
+        .offer-save { display: inline-block; background: #161823; color: #fff; border-radius: 99px; padding: 8px 16px; font-size: 13px; font-weight: 800; letter-spacing: .3px; }
+        .offer-note { color: #747378; font-size: 13px; font-weight: 500; line-height: 1.5; margin-top: 18px; }
+
+        /* CTA — pulseClaim + brilho */
+        .cta {
+            position: relative; display: flex; align-items: center; justify-content: center; width: 100%;
+            min-height: 66px; border-radius: 18px; background: linear-gradient(180deg, #ff2a72, #e9155c); color: #fff;
+            text-decoration: none; font-family: inherit; font-size: clamp(18px, 4.8vw, 22px); font-weight: 800;
+            letter-spacing: .3px; text-transform: uppercase; padding: 20px; margin-top: 6px; overflow: hidden;
+            box-shadow: 0 6px 24px rgba(236,23,98,.35); animation: pulseClaim 1.5s ease-in-out infinite; will-change: transform;
+        }
+        .cta::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.3), transparent); transform: skewX(-18deg); animation: shine 3.2s ease-in-out 1.4s infinite; }
+        .cta:active { animation: none; transform: scale(.985); }
+
+        /* TRUST / FOOTER */
+        .trust { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; }
+        .trust-line { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: #747378; }
+        .trust-line svg { width: 14px; height: 14px; flex-shrink: 0; }
+        .pay-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+        .pay-row span { padding: 6px 10px; border: 1px solid #ececec; border-radius: 7px; background: #fff; font-size: 11px; font-weight: 700; color: #747378; }
+        .fine { text-align: center; font-size: 12px; line-height: 1.5; color: #a0a0a6; margin-top: 20px; }
+
+        @media (max-width: 380px) {
+            .notice { gap: 14px; }
+            .notice-icon { flex-basis: 58px; width: 58px; height: 58px; }
+            .notice-title { font-size: 19px; }
+            .offer-price { font-size: 52px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ea, .ef, .bk-hero p .hl, .offer-price { animation: none !important; opacity: 1; transform: none; }
+            .cta, .cta::before, .notice-icon svg, .offer-badge .star, .bk-hero .eyebrow::before, .bk-hero .eyebrow::after, .reserved-pill i { animation: none !important; }
+            .offer-from s::after { width: 100%; animation: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="screens">
+
+    <div class="title ef">
+        <img src="/images/tiktok-logo.webp" alt="TikTok">
+    </div>
+
+    <div class="expira-saldo ea ea-1">
+        <div class="timer-wrapper" id="timer-wrap">
+            <span class="ct-label">⚠️ Offer expires in</span>
+            <span class="ct-time" id="timer">04:50</span>
+            <span class="ct-bar" id="timer-bar"></span>
+        </div>
+    </div>
+
+    <!-- HERO -->
+    <div class="bk-hero ea ea-2">
+        <span class="eyebrow">Payout on hold</span>
+        <h1>Hey,<br><span>wait a second!</span></h1>
+        <p>Your <span class="hl">$1,289</span> reward is still reserved for a few more minutes</p>
+        <span class="reserved-pill"><i></i> Reserved on your account</span>
+    </div>
+
+    <!-- NOTICE (cadeado à esquerda) -->
+    <div class="card notice ea ea-3">
+        <div class="notice-icon">
+            <span class="fill"></span>
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="#fe2b54" stroke-width="2.2" stroke-linecap="round"/>
+                <rect x="4.5" y="11" width="15" height="10" rx="3" stroke="#161823" stroke-width="2"/>
+                <circle cx="12" cy="16" r="1.4" fill="#161823"/>
+            </svg>
+        </div>
+        <div>
+            <div class="notice-title">You're about to receive $1,289</div>
+            <div class="notice-text">Security verification is the <strong>last step</strong> to release your payout.</div>
+        </div>
+    </div>
+
+    <!-- OFFER -->
+    <div class="card offer-card ea ea-4">
+        <span class="offer-badge"><span class="star">★</span> Exclusive discount</span>
+        <div class="offer-from">From <s>$37.00</s> for</div>
+        <div class="offer-price">$9.90</div>
+        <span class="offer-save">73% off · today only</span>
+        <div class="offer-note">One-time verification fee. Your $1,289 stays reserved.</div>
+    </div>
+
+    <div class="ea ea-5">
+        <a class="cta" href="https://checkout.vendepay.com/9d3c8ca1-69e4-4b05-aa5c-6efa3f2b30c9" id="redirectButton">
+            Activate discount now
+        </a>
+    </div>
+
+    <div class="ea ea-6">
+        <div class="trust">
+            <div class="trust-line">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                Secure checkout · encrypted payment
+            </div>
+        </div>
+        <div class="fine">This unlocks the transfer. Your payout is not deducted from this fee.</div>
+    </div>
+
+</div>
 
- <style>
- * {
- box-sizing: border-box;
- margin: 0;
- padding: 0;
- }
-
- body {
- min-height: 100vh;
- background:
- radial-gradient(circle at 20% 18%, rgba(254, 44, 85, 0.08), transparent 28%),
- radial-gradient(circle at 82% 78%, rgba(37, 244, 238, 0.07), transparent 32%),
- #f4f5f7;
- color: #161823;
- font-family: Arial, Helvetica, sans-serif;
- display: flex;
- justify-content: center;
- padding: 10px 12px 10px;
- }
-
- .page {
- width: 100%;
- max-width: 430px;
- }
-
- .brand {
- display: flex;
- align-items: center;
- justify-content: center;
- gap: 6px;
- margin-bottom: 24px;
- }
-
- .brand img {
- width: 42px;
- height: 42px;
- }
-
- .brand-name {
- font-size: 34px;
- font-weight: 800;
- letter-spacing: -1.2px;
- color: #161823;
- line-height: 1;
- }
-
- .countdown {
- width: 100%;
- min-height: 82px;
- border-radius: 12px;
- background: linear-gradient(90deg, #ff4d7d, #fe2c55, #e9155c);
- color: #fff;
- display: flex;
- align-items: center;
- justify-content: center;
- gap: 14px;
- padding: 12px 20px;
- font-weight: 700;
- margin-bottom: 40px;
- box-shadow: 0 10px 24px rgba(254, 44, 85, 0.22);
- }
-
- .countdown-label {
- font-size: clamp(18px, 3.5vw, 28px);
- letter-spacing: 1px;
- white-space: nowrap;
- }
-
- .warning {
- font-size: 25px;
- }
-
- .time {
- display: flex;
- align-items: center;
- gap: 7px;
- font-size: clamp(24px, 5vw, 38px);
- }
-
- .time-box {
- background: #fff;
- color: #161823;
- border-radius: 12px;
- padding: 10px 13px;
- min-width: 70px;
- text-align: center;
- line-height: 1;
- }
-
- .status {
- text-align: center;
- font-size: clamp(17px, 3vw, 24px);
- letter-spacing: 5px;
- margin-bottom: 24px;
- font-weight: 700;
- color: #5c5c66;
- }
-
- .status::before,
- .status::after {
- content: "";
- display: inline-block;
- width: 13px;
- height: 13px;
- border-radius: 50%;
- margin: 0 14px;
- vertical-align: middle;
- }
-
- .status::before { background: #fe2c55; }
- .status::after { background: #25f4ee; }
-
- h1 {
- text-align: center;
- font-size: clamp(48px, 10vw, 82px);
- line-height: 0.98;
- letter-spacing: -3px;
- margin-bottom: 40px;
- }
-
- h1 span {
- color: #4b4c55;
- }
-
- .subtitle {
- text-align: center;
- font-size: clamp(21px, 4vw, 31px);
- line-height: 1.45;
- margin-bottom: 28px;
- color: #3a3b42;
- }
-
- .amount {
- background: #fe2c55;
- color: #fff;
- border-radius: 10px;
- padding: 2px 10px;
- font-weight: 800;
- white-space: nowrap;
- }
-
- .notice {
- display: flex;
- align-items: center;
- gap: 25px;
- background: #fff;
- border: 1px solid #e6e7eb;
- border-radius: 25px;
- padding: 30px;
- margin-bottom: 32px;
- box-shadow: 0 10px 30px rgba(22, 24, 35, 0.06);
- }
-
- .notice-icon {
- width: 72px;
- height: 72px;
- flex: 0 0 72px;
- border-radius: 18px;
- border: 1px solid #ffd0db;
- background: linear-gradient(180deg, #fff7f9, #ffe4ea);
- display: flex;
- align-items: center;
- justify-content: center;
- }
-
- .notice-icon svg {
- width: 34px;
- height: 34px;
- }
-
- .reserved {
- display: flex;
- justify-content: center;
- margin: -8px 0 28px;
- }
-
- .reserved span {
- display: inline-flex;
- align-items: center;
- gap: 8px;
- background: #fff;
- border: 1px solid #e6e7eb;
- border-radius: 999px;
- padding: 8px 14px;
- font-size: 13px;
- font-weight: 700;
- color: #3a3b42;
- box-shadow: 0 4px 14px rgba(22, 24, 35, 0.04);
- }
-
- .reserved i {
- width: 8px;
- height: 8px;
- border-radius: 50%;
- background: #22c55e;
- box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.16);
- }
-
- .notice-title {
- font-size: clamp(22px, 4vw, 30px);
- font-weight: 800;
- margin-bottom: 12px;
- }
-
- .notice-text {
- font-size: clamp(18px, 3.2vw, 24px);
- line-height: 1.45;
- color: #5c5c66;
- }
-
- .notice-text strong {
- color: #161823;
- }
-
- .offer {
- border: 2px solid #f0d0d8;
- border-radius: 25px;
- padding: 28px 22px 32px;
- text-align: center;
- margin-bottom: 22px;
- background:
- radial-gradient(circle at 50% 0%, rgba(254, 44, 85, 0.08), transparent 55%),
- #fff;
- box-shadow: 0 10px 30px rgba(22, 24, 35, 0.05);
- }
-
- .badge {
- display: inline-flex;
- align-items: center;
- gap: 8px;
- border: 1px solid #ffd0db;
- background: #fff1f4;
- color: #c2184a;
- border-radius: 30px;
- padding: 8px 16px;
- font-size: 13px;
- font-weight: 800;
- letter-spacing: 1.6px;
- margin-bottom: 18px;
- }
-
- .badge-icon {
- color: #fe2c55;
- font-size: 15px;
- }
-
- .from {
- font-size: 16px;
- margin-bottom: 6px;
- color: #6b6c75;
- }
-
- .old-price {
- text-decoration: line-through;
- color: #9a9aa3;
- }
-
- .price-now {
- font-size: clamp(52px, 12vw, 68px);
- line-height: 1;
- font-weight: 900;
- letter-spacing: -2px;
- color: #161823;
- margin: 4px 0 12px;
- }
-
- .save {
- display: inline-flex;
- align-items: center;
- gap: 8px;
- border: 0;
- background: #161823;
- border-radius: 35px;
- padding: 8px 14px;
- color: #fff;
- font-size: 13px;
- font-weight: 800;
- letter-spacing: 0.4px;
- }
-
- .offer-note {
- margin-top: 16px;
- font-size: 15px;
- line-height: 1.4;
- color: #5c5c66;
- }
-
- .trust {
- display: flex;
- flex-direction: column;
- align-items: center;
- gap: 12px;
- margin-top: 16px;
- margin-bottom: 28px;
- }
-
- .trust-line {
- display: inline-flex;
- align-items: center;
- gap: 8px;
- font-size: 13px;
- font-weight: 700;
- color: #5c5c66;
- }
-
- .trust-line svg {
- width: 16px;
- height: 16px;
- flex: 0 0 16px;
- }
-
- .pay-row {
- display: flex;
- flex-wrap: wrap;
- justify-content: center;
- gap: 8px;
- }
-
- .pay-row span {
- min-width: 52px;
- padding: 6px 9px;
- border: 1px solid #e6e7eb;
- border-radius: 8px;
- background: #fff;
- font-size: 11px;
- font-weight: 800;
- letter-spacing: 0.3px;
- color: #3a3b42;
- }
-
- .fine {
- text-align: center;
- font-size: 12px;
- line-height: 1.45;
- color: #8a8b93;
- padding: 0 8px 18px;
- }
-
- .cta {
- width: 100%;
- min-height: 72px;
- border: none;
- border-radius: 25px;
- background: linear-gradient(180deg, #ff2a72, #e9155c);
- color: #fff;
- font-size: clamp(22px, 4.5vw, 30px);
- font-weight: 800;
- cursor: pointer;
- box-shadow: 0 8px 30px rgba(236, 23, 98, 0.25);
- transition: transform .15s ease, filter .15s ease;
- animation: ctaPulse 1.6s ease-in-out infinite;
- }
-
- @keyframes ctaPulse {
- 0% {
- transform: scale(1);
- box-shadow: 0 8px 30px rgba(236, 23, 98, 0.25);
- }
- 50% {
- transform: scale(1.04);
- box-shadow: 0 8px 45px rgba(236, 23, 98, 0.45);
- }
- 100% {
- transform: scale(1);
- box-shadow: 0 8px 30px rgba(236, 23, 98, 0.25);
- }
- }
-
- .cta:hover {
- filter: brightness(1.08);
- transform: translateY(-2px) scale(1.04);
- }
-
- .cta:active {
- transform: translateY(0) scale(1);
- }
-
- @media (prefers-reduced-motion: reduce) {
- .cta {
- animation: none;
- }
- }
-
- @media (max-width: 600px) {
- body {
- padding: 16px 12px 30px;
- }
-
- .countdown {
- min-height: 65px;
- gap: 8px;
- padding: 8px 10px;
- margin-bottom: 75px;
- }
-
- .countdown-label {
- font-size: 15px;
- letter-spacing: .5px;
- }
-
- .warning {
- font-size: 18px;
- }
-
- .time {
- font-size: 22px;
- gap: 4px;
- }
-
- .time-box {
- min-width: 48px;
- padding: 9px 6px;
- border-radius: 8px;
- }
-
- .status {
- letter-spacing: 3px;
- margin-bottom: 32px;
- }
-
- .status::before,
- .status::after {
- width: 9px;
- height: 9px;
- margin: 0 7px;
- }
-
- h1 {
- letter-spacing: -2px;
- margin-bottom: 30px;
- }
-
- .subtitle {
- margin-bottom: 45px;
- }
-
- .notice {
- padding: 22px 18px;
- gap: 16px;
- border-radius: 20px;
- }
-
- .notice-icon {
- width: 56px;
- height: 56px;
- flex-basis: 56px;
- border-radius: 14px;
- }
-
- .notice-icon svg {
- width: 26px;
- height: 26px;
- }
-
- .price-now {
- font-size: 54px;
- }
-
- .notice-title {
- margin-bottom: 8px;
- }
-
- .offer {
- padding: 24px 16px 26px;
- border-radius: 20px;
- }
-
- .badge {
- padding: 8px 14px;
- letter-spacing: 1.5px;
- }
-
- .from {
- margin-bottom: 30px;
- }
-
- .cta {
- min-height: 82px;
- border-radius: 20px;
- }
- }
- </style>
-<script>
-!function (w, d, t) {
- w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie","holdConsent","revokeConsent","grantConsent"],ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script");n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
- ttq.load('D4N6TVRC77UA1JCQ3RM0');
- ttq.load('D8PNCAJC77U2T659LQMG');
- ttq.load('D9IP6FJC77U820ARL3EG');
- var BK_AB = 'light';
- var BK_CID = 'bk-ab-light';
- w.BK_AB = BK_AB;
- w.BK_CID = BK_CID;
- ttq.page();
- try { ttq.track('ViewContent', { content_id: BK_CID, content_name: BK_CID }); } catch (_) {}
- document.addEventListener('click', function (e) {
- try {
- var el = e.target.closest && e.target.closest('a[href*="vendepay.com"], a[href*="checkout"]');
- if (el) {
- var cid = BK_CID + '-' + ((window.BK_VP && window.BK_VP.arm) || 'a');
- ttq.track('InitiateCheckout', { content_id: cid, content_name: cid });
- }
- } catch (_) {}
- });
-}(window, document, 'ttq');
-</script>
-<script src="/js/attr-store.js"></script>
-<script src="/js/bk-vp-offers.js"></script>
 <script>
 (function () {
- var KEY = 'ht_utms';
- var url = new URLSearchParams(window.location.search);
- var incoming = {}; url.forEach(function (v, k) { incoming[k] = v; });
- incoming.bk_ab = incoming.bk_ab || window.BK_AB || 'light';
- incoming.bk_test = incoming.bk_test || 'bk_theme_v1';
- incoming.vp_offer = incoming.vp_offer || (window.BK_VP && window.BK_VP.arm) || '';
- incoming.vp_test = incoming.vp_test || (window.BK_VP && window.BK_VP.TEST_ID) || 'bk_vp_offer_v1';
- var saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
- var all = Object.assign({}, saved, incoming);
- try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {}
- try {
- var cur = new URL(window.location.href), changed = false;
- Object.keys(all).forEach(function (k) { if (!cur.searchParams.has(k)) { cur.searchParams.set(k, all[k]); changed = true; } });
- if (changed) history.replaceState(null, '', cur.toString());
- } catch (e) {}
- function decorate() {
- var qs = new URLSearchParams(all).toString();
- if (!qs) return;
- document.querySelectorAll('a[href]').forEach(function (a) {
- try {
- var u = new URL(a.href, window.location.origin);
- if (u.protocol.indexOf('http') !== 0) return;
- Object.keys(all).forEach(function (k) { if (!u.searchParams.has(k)) u.searchParams.set(k, all[k]); });
- a.href = u.toString();
- } catch (e) {}
- });
- }
- if (document.readyState !== 'loading') decorate(); else document.addEventListener('DOMContentLoaded', decorate);
- window.htUtms = all;
+    var TOTAL = 4 * 60 + 50, left = TOTAL;
+    var timerEl = document.getElementById('timer');
+    var barEl = document.getElementById('timer-bar');
+    var wrapEl = document.getElementById('timer-wrap');
+    function tick() {
+        var m = Math.floor(left / 60), s = left % 60;
+        timerEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        barEl.style.width = (left / TOTAL * 100) + '%';
+        if (left <= 60) wrapEl.classList.add('urgent');
+        if (left > 0) left--; else clearInterval(iv);
+    }
+    tick();
+    var iv = setInterval(tick, 1000);
 })();
 </script>
-</head>
-
-<body>
- <main class="page">
-
- <div class="brand" role="img" aria-label="TikTok">
- <img src="/bk/tiktok-note.svg" alt="">
- <span class="brand-name">TikTok</span>
- </div>
-
- <div class="countdown">
- <span class="warning">⚠️</span>
- <span class="countdown-label">OFFER EXPIRES IN</span>
- <div class="time">
- <span class="time-box" id="minutes">04</span>
- <span>:</span>
- <span class="time-box" id="seconds">50</span>
- </div>
- </div>
-
- <div class="status">PAYOUT ON HOLD</div>
-
- <h1>
- Hey,<br>
- <span>wait a second!</span>
- </h1>
-
- <p class="subtitle">
- Your <span class="amount">$1,289</span> reward is still<br>
- reserved for a few more minutes
- </p>
-
- <div class="reserved"><span><i></i> Reserved on your account</span></div>
-
- <section class="notice">
- <div class="notice-icon" aria-hidden="true">
- <svg viewBox="0 0 24 24" fill="none">
- <path d="M7 11V8a5 5 0 0 1 10 0v3" stroke="#fe2c55" stroke-width="2.2" stroke-linecap="round"/>
- <rect x="4.5" y="11" width="15" height="10" rx="3" stroke="#161823" stroke-width="2"/>
- <circle cx="12" cy="16" r="1.4" fill="#161823"/>
- </svg>
- </div>
- <div>
- <div class="notice-title">You're about to receive $1,289</div>
- <div class="notice-text">
- Security verification is the <strong>last step</strong> to release your payout.
- </div>
- </div>
- </section>
-
- <section class="offer">
- <div class="badge">
- <span class="badge-icon">★</span>
- EXCLUSIVE DISCOUNT
- </div>
-
- <div class="from">
- From <span class="old-price">$37.00</span> for
- </div>
- <div class="price-now">$9.90</div>
- <div class="save">73% off · today only</div>
- <p class="offer-note">One-time verification fee. Your $1,289 stays reserved.</p>
- </section>
-
- <a href="https://checkout.vendepay.com/9d3c8ca1-69e4-4b05-aa5c-6efa3f2b30c9" id="redirectButton" style="text-decoration:none;">
- <button class="cta" type="button">ACTIVATE DISCOUNT NOW</button>
- </a>
-
- <div class="trust">
- <div class="trust-line">
- <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
- <path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z" stroke="#161823" stroke-width="1.8"/>
- <path d="M8.8 12.2l2.1 2.1 4.4-4.5" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
- </svg>
- Secure checkout · encrypted payment
- </div>
- <div class="pay-row">
- <span>VISA</span>
- <span>Mastercard</span>
- <span>Amex</span>
- <span>Apple Pay</span>
- <span>G Pay</span>
- </div>
- </div>
- <p class="fine">This unlocks the transfer. Your payout is not deducted from this fee.</p>
-
- </main>
-
- <script>
- let totalSeconds = 4 * 60 + 50;
-
- const minutesEl = document.getElementById("minutes");
- const secondsEl = document.getElementById("seconds");
-
- function updateTimer() {
- const minutes = Math.floor(totalSeconds / 60);
- const seconds = totalSeconds % 60;
-
- minutesEl.textContent = String(minutes).padStart(2, "0");
- secondsEl.textContent = String(seconds).padStart(2, "0");
-
- if (totalSeconds > 0) {
- totalSeconds--;
- } else {
- clearInterval(timer);
- }
- }
-
- updateTimer();
- const timer = setInterval(updateTimer, 1000);
- </script>
 </body>
 </html>
